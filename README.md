@@ -37,7 +37,7 @@ ArborRelay 遵循四项原则：
 ArborRelay 提供远程 MCP 部署指南，以及可通过本地脚本构建的 `ArborRelay-Remote-MCP.zip` 下载包。部署服务时需配置持久化存储与 HTTPS，再通过兼容客户端的 MCP + Skill/连接器流程接入。
 
 - **Kimi Chat：** Kimi 网页端和移动端插件支持 MCP + Skills；可通过 Kimi Work Plugin Builder 创建/注册个人插件，再安装到 Personal。
-- **Claude：** 网页端支持远程 MCP 自定义连接器；移动端连接器安装目前处于 Beta。
+- **Claude：** 原有适配器仅作为历史兼容性参考。任何涉及组合许可排除主体的运行或交付均不获授权。
 - **ChatGPT：** 自定义 MCP 连接目前仅支持网页端；完整写入能力取决于符合条件的 Business 或 Enterprise/Edu 工作区。Pro 支持读取/获取，不支持完整写入。
 - **其他平台：** 只有在核实其当前 MCP 传输方式、认证机制及移动端可用性后，才应使用对应远程 MCP 适配器。
 
@@ -94,3 +94,9 @@ Source-available under the [ArborRelay Combined License](LICENSE), derived from 
 ## Public release boundary
 
 This distribution is a clean-source development candidate. Use only a **new test workspace**; it does not migrate earlier installations automatically. The registry namespace and environment variables have been renamed to ArborRelay; some data-model field/role names such as `worktree_id` and `worktree` intentionally remain for protocol compatibility. Do not treat adapter source or a green test suite as proof that a host intercepts all file operations. Native host tools and the Windows credential broker must be separately verified before real use.
+
+## Durable memory and Proton Mail
+
+Optional [local memory index](kimi-plugin/assets/template/memory/README.md), [memory-recall skill](kimi-plugin/skills/memory-recall/SKILL.md), and [Proton Mail skill](kimi-plugin/skills/proton-mail/SKILL.md) are bundled. Memory is scoped by a trusted host and derives from approved records; the index grants no permissions. Proton Mail uses authorized existing access, not account automation. These modules are not yet validated against a live host.
+
+License restrictions prevail over all historical adapters and examples, including any Claude adapter: its inclusion is a technical reference only, not permission to send code or artifacts to an Excluded Party.

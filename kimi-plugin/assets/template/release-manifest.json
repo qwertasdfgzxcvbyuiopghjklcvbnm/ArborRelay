@@ -58,7 +58,8 @@
       "web": true,
       "mobile": "beta",
       "hostVerified": false,
-      "identityClaimRequired": true
+      "identityClaimRequired": true,
+      "licenseCompatibility": "Historical adapter only; no operation involving an Excluded Party is authorized."
     },
     "gemini": {
       "entry": "adapters/gemini/gemini-extension.json",
@@ -115,5 +116,20 @@
     "contextOperations": "adapters/kimi/shared-workspace-governance/context_ops.py",
     "identity": "adapters/kimi/shared-workspace-governance/identity.py",
     "workspaceGraph": "adapters/kimi/shared-workspace-governance/workspace_graph.py"
+  },
+  "optionalModules": {
+    "memoryIndex": {
+      "entry": "memory/memory_index.py",
+      "readme": "memory/README.md",
+      "hostVerified": false
+    },
+    "memoryRecallSkill": {
+      "entry": "skills/memory-recall/SKILL.md",
+      "hostVerified": false
+    },
+    "protonMailSkill": {
+      "entry": "skills/proton-mail/SKILL.md",
+      "hostVerified": false
+    }
   }
 }

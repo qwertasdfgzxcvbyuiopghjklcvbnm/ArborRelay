@@ -1,3 +1,5 @@
+> Historical technical reference only. ArborRelay's combined license takes precedence: no operation involving an Excluded Party is authorized.
+
 # Claude Web / Mobile Installation Prompt
 
 Use this after deploying the authenticated ArborRelay remote MCP service. Never paste bearer tokens into chat.

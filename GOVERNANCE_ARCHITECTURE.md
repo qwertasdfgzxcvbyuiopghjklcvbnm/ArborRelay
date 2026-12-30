@@ -89,3 +89,7 @@ workspace read policy does not implement broker traffic admission.
 - Preserve trusted prompt provenance, immutable first-explicit-authorization-intent workspace grants, create-vs-co-manage grant separation, cross-root rules and main-Agent credential-read denial.
 - Run the complete security regression suite and release-template validation after every extraction.
 - Never describe an adapter as host-verified merely because its source compiles or its MCP endpoint responds.
+
+## Optional durable memory
+
+See [memory/README.md](kimi-plugin/assets/template/memory/README.md). The archive remains an independently governed source of truth; the local index is rebuildable and must be mediated by the trusted host. The Proton Mail skill is a workflow description, not an authentication mechanism or authorized mailbox connection.

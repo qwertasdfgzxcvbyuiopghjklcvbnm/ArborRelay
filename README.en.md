@@ -35,7 +35,7 @@ ArborRelay is built around four principles:
 ArborRelay now has a documented remote MCP deployment path and a local packaging script that builds a downloadable `ArborRelay-Remote-MCP.zip` bundle. Deploy that service with persistent storage and HTTPS, then connect compatible clients using their MCP + Skill/connector flow.
 
 - **Kimi Chat:** Kimi web and mobile plugin surfaces support MCP + Skills; create/register the personal plugin through Kimi Work Plugin Builder, then install it in Personal.
-- **Claude:** remote MCP custom connectors are available on web; mobile connector installation is currently beta.
+- **Claude (historical adapter; license restrictions apply):** remote MCP custom connectors are available on web; mobile connector installation is currently beta.
 - **ChatGPT:** custom MCP connections are web-only; full write-capable MCP requires eligible Business or Enterprise/Edu workspaces. Pro supports read/fetch only.
 - **Other providers:** use their remote MCP adapters only after verifying the provider's current MCP transport, authentication and mobile availability.
 
@@ -92,3 +92,9 @@ Source-available under the [ArborRelay Combined License](LICENSE), derived from 
 ## Public release boundary
 
 This distribution is a clean-source development candidate. Use only a **new test workspace**; it does not migrate earlier installations automatically. The registry namespace and environment variables have been renamed to ArborRelay; some data-model field/role names such as `worktree_id` and `worktree` intentionally remain for protocol compatibility. Do not treat adapter source or a green test suite as proof that a host intercepts all file operations. Native host tools and the Windows credential broker must be separately verified before real use.
+
+## Durable memory and Proton Mail
+
+Optional [local memory index](kimi-plugin/assets/template/memory/README.md), [memory-recall skill](kimi-plugin/skills/memory-recall/SKILL.md), and [Proton Mail skill](kimi-plugin/skills/proton-mail/SKILL.md) are bundled. Memory is scoped by a trusted host and derives from approved records; the index grants no permissions. Proton Mail uses authorized existing access, not account automation. These modules are not yet validated against a live host.
+
+License restrictions prevail over all historical adapters and examples, including any Claude adapter: its inclusion is a technical reference only, not permission to send code or artifacts to an Excluded Party.

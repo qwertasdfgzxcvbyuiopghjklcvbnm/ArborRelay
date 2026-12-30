@@ -17,6 +17,7 @@ REMOVED_FEATURE_PATTERNS = [
     r"peerReview", r"peer_review", r"permission_request", r"boot_autostart",
 ]
 REQUIRED = [
+    "memory/memory_index.py", "memory/README.md", "skills/memory-recall/SKILL.md", "skills/proton-mail/SKILL.md",
     "AGENTS.md", "宪法.md", ".governance/config.json", ".governance/governance.py",
     ".governance/accounts/accounts.json", ".governance/accounts/credential-policy.json",
     ".governance/lcs", ".governance/lcs.md",
