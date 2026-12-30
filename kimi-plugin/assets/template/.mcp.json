@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "shared-workspace-governance": {
+      "command": "py",
+      "args": ["-3", "-B", "${CODEBUDDY_PLUGIN_ROOT}/adapters/chatgpt/mcp_server.py"],
+      "cwd": "${CODEBUDDY_PROJECT_DIR}",
+      "env": {
+        "WORKSPACE_ROOT": "${CODEBUDDY_PROJECT_DIR}",
+        "WORKSPACE_AGENT_ID": "${WORKSPACE_AGENT_ID}",
+        "WORKSPACE_SESSION_ID": "${WORKSPACE_SESSION_ID}"
+      }
+    }
+  }
+}

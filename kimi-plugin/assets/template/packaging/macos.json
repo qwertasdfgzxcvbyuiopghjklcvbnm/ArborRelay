@@ -1,0 +1,19 @@
+{
+  "productName": "工作树",
+  "version": "1.0.0",
+  "target": "macos",
+  "format": "pkg",
+  "output": "dist/工作树-1.0.0-macos.pkg",
+  "pythonCommand": "python3 -B",
+  "installDirPrompt": true,
+  "drivePrompt": true,
+  "readmeAutoOpen": true,
+  "includeAllPlatformDrivers": false,
+  "packagingEnabled": false,
+  "backupBeforeOverwrite": true,
+  "restoreOnFailure": true,
+  "doNotKillRunningProcesses": true,
+  "allowUninstall": false,
+  "uninstallPlanOnly": true,
+  "note": "当前 Windows 构建机没有 macOS productbuild、签名、公证和原生测试环境，本轮未生成 PKG。"
+}

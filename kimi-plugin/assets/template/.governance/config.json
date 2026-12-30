@@ -1,0 +1,26 @@
+{
+  "mainAgentIds": [
+    "main"
+  ],
+  "workspaceFolder": "主工作区",
+  "allowUninstall": false,
+  "registeredInstallations": [],
+  "credentialDirectories": [
+    "accounts",
+    ".governance/accounts"
+  ],
+  "downloadMaxBytes": 536870912,
+  "logRetentionDays": 7,
+  "autoCleanOneTimeOnStop": true,
+  "licenseFile": ".governance/lcs",
+  "contextMaxChars": 12000,
+  "computerUse": {
+    "enabled": true,
+    "preferBackground": true,
+    "allowedModule": "@kimi/cu"
+  },
+  "qoderToolAdapters": {},
+  "hostPromptApprovalTtlMinutes": 5,
+  "hostPromptApprovalMaxRepeat": 10,
+  "hostPromptApprovalMaxAgeMinutes": 120
+}

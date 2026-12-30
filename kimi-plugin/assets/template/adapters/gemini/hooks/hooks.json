@@ -1,0 +1,6 @@
+{
+  "hooks": {
+    "BeforeTool": [{"matcher": "*", "hooks": [{"name": "workspace-pre-tool-guard", "type": "command", "command": "py -3 -B \"$GEMINI_PROJECT_DIR/adapters/kimi/shared-workspace-governance/hooks/pre_tool_guard.py\"", "timeout": 5000}]}],
+    "AfterAgent": [{"hooks": [{"name": "workspace-context-stop", "type": "command", "command": "py -3 -B \"$GEMINI_PROJECT_DIR/adapters/kimi/shared-workspace-governance/hooks/context_stop.py\"", "timeout": 5000}]}]
+  }
+}

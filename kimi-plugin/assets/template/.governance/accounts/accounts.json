@@ -1,0 +1,44 @@
+{
+  "accounts": [
+    {
+      "id": "website-account-a",
+      "service": "website",
+      "url": "https://请替换为实际网址A/",
+      "software": "",
+      "username": "替换为网址A的账号",
+      "secretType": "password",
+      "secret": "替换为网址A的独立密码",
+      "notes": "网址、账号和密码均由用户填写。"
+    },
+    {
+      "id": "website-account-b",
+      "service": "website",
+      "url": "https://请替换为实际网址B/",
+      "software": "",
+      "username": "替换为网址B的账号",
+      "secretType": "password",
+      "secret": "替换为网址B的独立密码",
+      "notes": "不同网址应使用不同 URL 和对应密码。"
+    },
+    {
+      "id": "software-account-a",
+      "service": "software",
+      "url": "",
+      "software": "请替换为实际软件名A",
+      "username": "替换为软件A的账号",
+      "secretType": "password",
+      "secret": "替换为软件A的独立密码",
+      "notes": "桌面软件使用 software 字段匹配。"
+    },
+    {
+      "id": "software-account-b",
+      "service": "software",
+      "url": "https://请替换为实际软件网址B/",
+      "software": "请替换为实际软件名B",
+      "username": "替换为软件B的账号",
+      "secretType": "password",
+      "secret": "替换为软件B的独立密码",
+      "notes": "网页和桌面软件都有的服务可同时填写 url 和 software。"
+    }
+  ]
+}

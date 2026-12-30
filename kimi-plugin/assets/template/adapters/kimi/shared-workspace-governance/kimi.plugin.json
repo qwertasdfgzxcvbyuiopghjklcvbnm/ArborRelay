@@ -1,0 +1,34 @@
+{
+  "$schema": "https://catalog.msh.team/misc/kimi.plugin.schema.json",
+  "name": "shared-workspace-governance",
+  "version": "1.2.3",
+  "description": "多级分工作区、共管、层级写入、Agent 回收站与跨平台压缩上下文。",
+  "keywords": ["工作区", "共管", "层级权限", "共享上下文"],
+  "author": "Local developer",
+  "license": "LicenseRef-ArborRelay-MITNC-Combined-1.0",
+  "skillInstructions": "先核对宿主是否真正执行守卫，再按节点层级和共管关系操作。",
+  "interface": {
+    "displayName": "共享工作区治理",
+    "shortDescription": "多级工作区权限与共享上下文",
+    "longDescription": "为不同平台提供同一套多级工作区治理核心，包括最小顶级分支认领、共管、上下级边界、每 Agent 回收站、电脑接管检查与共享压缩上下文。",
+    "developerName": "Local developer",
+    "websiteURL": "",
+    "iconUrl": "",
+    "category": "PRODUCTIVITY",
+    "defaultLocale": "zh-CN",
+    "locales": "./locales/",
+    "tryPrompts": ["认领一个分工作区", "建立下级分工作区", "保存共享压缩上下文"],
+    "skillOverrides": {
+      "shared-workspace-governance": {
+        "displayName": "共享工作区治理",
+        "description": "多级工作区权限与共享上下文"
+      }
+    }
+  },
+  "skills": "./skills/",
+  "sessionStart": {"skill": "shared-workspace-governance"},
+  "hooks": [
+    {"event": "PreToolUse", "matcher": ".*", "command": "py -3 -B ./hooks/pre_tool_guard.py", "timeout": 5},
+    {"event": "Stop", "matcher": "", "command": "py -3 -B ./hooks/context_stop.py", "timeout": 5}
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 -B \"${CLAUDE_PROJECT_DIR}/adapters/kimi/shared-workspace-governance/hooks/pre_tool_guard.py\"",
+            "env": {
+              "WORKSPACE_ROOT": "${CLAUDE_PROJECT_DIR}"
+            },
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 -B \"${CLAUDE_PROJECT_DIR}/adapters/kimi/shared-workspace-governance/hooks/context_stop.py\"",
+            "env": {
+              "WORKSPACE_ROOT": "${CLAUDE_PROJECT_DIR}"
+            },
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "py -3 -B \"${CLAUDE_PROJECT_DIR}/adapters/kimi/shared-workspace-governance/hooks/user_prompt_submit.py\"",
+            "env": {
+              "WORKSPACE_ROOT": "${CLAUDE_PROJECT_DIR}"
+            },
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

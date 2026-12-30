@@ -1,0 +1,6 @@
+{
+  "name": "shared-workspace-governance",
+  "description": "多级工作区、共管、层级写入、回收站与共享压缩上下文。",
+  "skills": ["./skills/"],
+  "hooks": "./hooks/hooks.json"
+}

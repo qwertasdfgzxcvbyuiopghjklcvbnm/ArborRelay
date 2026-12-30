@@ -1,0 +1,5 @@
+- insert:
+    - id: shared-workspace-governance
+      name: '@local/shared-workspace-governance'
+      config:
+        workspaceRoot: ''

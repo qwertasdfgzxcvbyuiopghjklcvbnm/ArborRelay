@@ -1,0 +1,6 @@
+{
+  "hooks": {
+    "PreToolUse": [{"matcher": "*", "hooks": [{"type": "command", "command": "py -3 -B \"${CODEBUDDY_PLUGIN_ROOT}/adapters/kimi/shared-workspace-governance/hooks/pre_tool_guard.py\"", "env": {"WORKSPACE_ROOT": "${CODEBUDDY_PROJECT_DIR}"}, "timeout": 5}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "py -3 -B \"${CODEBUDDY_PLUGIN_ROOT}/adapters/kimi/shared-workspace-governance/hooks/context_stop.py\"", "env": {"WORKSPACE_ROOT": "${CODEBUDDY_PROJECT_DIR}"}, "timeout": 5}]}]
+  }
+}

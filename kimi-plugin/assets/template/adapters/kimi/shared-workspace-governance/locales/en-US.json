@@ -1,0 +1,17 @@
+{
+  "displayName": "Shared Workspace Governance",
+  "shortDescription": "Hierarchical workspaces and shared context",
+  "longDescription": "A shared governance core for multiple platforms: minimal top-level claims, co-management, downward-only write scope, one bin per Agent, computer-use checks, and compressed context sharing.",
+  "developerName": "Local developer",
+  "tryPrompts": [
+    "Claim a workspace",
+    "Create a child workspace",
+    "Save shared compressed context"
+  ],
+  "skillOverrides": {
+    "shared-workspace-governance": {
+      "displayName": "Shared Workspace Governance",
+      "description": "Hierarchical workspaces and shared context"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "displayName": "ArborRelay",
+  "shortDescription": "Use ArborRelay in Kimi",
+  "longDescription": "Bring the ArborRelay (housekeeper) workspace ecosystem into one or more designated project folders (web, mobile, or local PC projects): multi-level sub-workspaces, hierarchical write boundaries, per-agent recycle bins, shared compressed context, and a local credential guard.",
+  "developerName": "Local developer",
+  "tryPrompts": [
+    "Add D:\\my-web-app to ArborRelay management",
+    "Set up the ArborRelay ecosystem in my project folder",
+    "Create a new sub-workspace for my project"
+  ],
+  "skillOverrides": {
+    "arborrelay-workspace": {
+      "displayName": "ArborRelay",
+      "description": "Use ArborRelay in Kimi"
+    }
+  }
+}

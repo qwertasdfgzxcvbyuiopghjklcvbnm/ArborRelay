@@ -1,0 +1,9 @@
+{
+  "name": "shared-workspace-governance",
+  "description": "多级分工作区、共管、层级写入、Agent 回收站与跨平台压缩上下文。",
+  "author": {"name": "Local developer"},
+  "keywords": ["workspace", "governance", "shared-context"],
+  "skills": ["./adapters/kimi/shared-workspace-governance/skills/"],
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json"
+}

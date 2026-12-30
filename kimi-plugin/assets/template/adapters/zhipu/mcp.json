@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "shared-workspace-governance": {
+      "command": "py",
+      "args": ["-3", "-B", "./adapters/chatgpt/mcp_server.py"],
+      "cwd": "."
+    }
+  }
+}

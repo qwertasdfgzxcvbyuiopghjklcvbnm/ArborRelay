@@ -1,0 +1,23 @@
+# 账号、令牌和私钥
+.governance/accounts/
+账号密码/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+**/credentials.json
+**/secrets.json
+
+# 本机用户数据和回收站
+.governance/agent-bins/
+.governance/shared-context/
+.governance/test-tmp/
+.governance/installer-tests/
+
+# 运行日志与临时文件
+*.log
+*.tmp
+__pycache__/
+node_modules/

@@ -1,0 +1,23 @@
+{
+  "hooks": {
+    "PreToolUse": [{
+      "matcher": "*",
+      "hooks": [{
+        "type": "command",
+        "command": "python3",
+        "args": ["-B", "${QODER_PROJECT_DIR}/adapters/kimi/shared-workspace-governance/hooks/pre_tool_guard.py"],
+        "env": {"WORKSPACE_ROOT": "${QODER_PROJECT_DIR}"},
+        "timeout": 5
+      }]
+    }],
+    "Stop": [{
+      "hooks": [{
+        "type": "command",
+        "command": "python3",
+        "args": ["-B", "${QODER_PROJECT_DIR}/adapters/kimi/shared-workspace-governance/hooks/context_stop.py"],
+        "env": {"WORKSPACE_ROOT": "${QODER_PROJECT_DIR}"},
+        "timeout": 5
+      }]
+    }]
+  }
+}

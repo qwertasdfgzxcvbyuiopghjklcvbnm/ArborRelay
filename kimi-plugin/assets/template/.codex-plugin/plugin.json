@@ -1,0 +1,5 @@
+{
+  "name": "shared-workspace-governance",
+  "description": "多级分工作区、共管、层级写入、Agent 回收站与跨平台压缩上下文。",
+  "skills": ["./adapters/kimi/shared-workspace-governance/skills/"]
+}

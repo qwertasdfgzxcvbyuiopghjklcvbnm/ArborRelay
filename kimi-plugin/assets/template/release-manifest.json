@@ -1,0 +1,119 @@
+{
+  "blank": true,
+  "packaged": true,
+  "coManagementAllowedWithinSameRoot": true,
+  "core": "adapters/kimi/shared-workspace-governance/governance.py",
+  "governanceCommand": ".governance/governance.py",
+  "platforms": {
+    "kimi": {
+      "entry": "adapters/kimi/shared-workspace-governance/kimi.plugin.json",
+      "hostVerified": false
+    },
+    "kimi-chat": {
+      "entry": "adapters/kimi-chat/INSTALL_PROMPT.md",
+      "transport": "remote-mcp-plus-skill",
+      "web": true,
+      "mobile": true,
+      "hostVerified": false,
+      "firstPromptBridge": false
+    },
+    "kimi-code": {
+      "entry": "adapters/kimi-code/DRIVER.md",
+      "pluginEntry": "adapters/kimi/shared-workspace-governance/kimi.plugin.json",
+      "hostVerified": false,
+      "pluginInstallVerified": true,
+      "installedHookProcessVerified": true
+    },
+    "deepseek-harness": {
+      "entry": "adapters/deepseek-harness/package.json",
+      "hostVerified": false,
+      "adapterVerified": true,
+      "placeholderRootVerified": false
+    },
+    "chatgpt": {
+      "entry": "mcp.json",
+      "transport": "remote-mcp",
+      "web": true,
+      "mobile": false,
+      "hostVerified": false
+    },
+    "qoder": {
+      "entry": ".qoder/settings.json",
+      "hostVerified": false,
+      "onboardingVerified": true,
+      "identityClaimRequired": true,
+      "identityImmutableAfterClaim": true,
+      "mainAgentByDefault": false,
+      "localOverrideSupported": false,
+      "sessionScopedMainAuthorization": true
+    },
+    "workbuddy": {
+      "entry": ".workbuddy-plugin/plugin.json",
+      "hostVerified": false,
+      "identityClaimRequired": true
+    },
+    "claude": {
+      "entry": "adapters/claude/.claude-plugin/plugin.json",
+      "transport": "remote-mcp",
+      "web": true,
+      "mobile": "beta",
+      "hostVerified": false,
+      "identityClaimRequired": true
+    },
+    "gemini": {
+      "entry": "adapters/gemini/gemini-extension.json",
+      "hostVerified": false,
+      "identityClaimRequired": true
+    },
+    "grok": {
+      "entry": "adapters/grok/mcp.json",
+      "hostVerified": false
+    },
+    "zhipu": {
+      "entry": "adapters/zhipu/mcp.json",
+      "hostVerified": false
+    },
+    "doubao": {
+      "entry": "adapters/doubao/mcp.json",
+      "hostVerified": false
+    },
+    "windows": {
+      "entry": "adapters/windows/mcp.json",
+      "hostVerified": false
+    },
+    "linux": {
+      "entry": "adapters/linux/mcp.json",
+      "hostVerified": false
+    },
+    "macos": {
+      "entry": "adapters/macos/settings.json",
+      "hostVerified": false
+    },
+    "harmony": {
+      "entry": "adapters/harmony/settings.json",
+      "hostVerified": false
+    }
+  },
+  "packaging": {
+    "windows": "packaging/windows.json",
+    "macos": "packaging/macos.json",
+    "harmony": "packaging/harmony.json",
+    "linux": "packaging/linux.json"
+  },
+  "packageResults": {
+    "windows": "built-install-test-uninstall-verified",
+    "macos": "not-built-no-macos-toolchain",
+    "harmony": "not-built-no-arkts-runtime-and-signing-chain",
+    "linux": "not-built-official-tool-download-incomplete"
+  },
+  "coreModules": {
+    "governanceApi": "adapters/kimi/shared-workspace-governance/governance.py",
+    "hostPolicy": "adapters/kimi/shared-workspace-governance/host_policy.py",
+    "status": "modularization-in-progress",
+    "filesystemOperations": "adapters/kimi/shared-workspace-governance/filesystem_ops.py",
+    "authorization": "adapters/kimi/shared-workspace-governance/authorization.py",
+    "contextOperations": "adapters/kimi/shared-workspace-governance/context_ops.py",
+    "identity": "adapters/kimi/shared-workspace-governance/identity.py",
+    "workspaceGraph": "adapters/kimi/shared-workspace-governance/workspace_graph.py"
+  }
+}

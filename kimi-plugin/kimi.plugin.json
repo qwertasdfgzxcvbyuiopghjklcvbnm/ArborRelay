@@ -1,0 +1,54 @@
+{
+  "$schema": "https://catalog.msh.team/misc/kimi.plugin.schema.json",
+  "name": "arborrelay-workspace",
+  "version": "1.0.0",
+  "description": "在指定的一个或多个项目文件夹（Web、移动端或本机项目）内建立工作树工作区生态：多级分工作区、层级写入边界、Agent 回收站、共享压缩上下文与本地凭据守卫。",
+  "keywords": [
+    "工作树",
+    "工作区",
+    "项目文件夹",
+    "治理",
+    "workspace",
+    "governance"
+  ],
+  "author": "ArborRelay",
+  "license": "LicenseRef-ArborRelay-MITNC-Combined-1.0",
+  "skillInstructions": "先在用户指定的项目文件夹内建立或定位工作树生态（复制 assets/template、登记 ~/.arborrelay/projects.json），再按节点层级和共管关系操作；未初始化治理的目录不受钩子保护。",
+  "interface": {
+    "displayName": "ArborRelay 工作区",
+    "shortDescription": "把一个或多个项目文件夹纳入工作树治理",
+    "longDescription": "指定一个或多个项目文件夹（Web、移动端或本机项目），插件在其中建立完整工作树生态：多级分工作区与层级写入边界、每 Agent 回收站、可视化树、共享压缩上下文、本地凭据守卫与 LCS 层级授权。守卫钩子只在这些目录内强制校验，不影响目录外的日常会话。",
+    "developerName": "ArborRelay",
+    "websiteURL": "",
+    "iconUrl": "",
+    "category": "PRODUCTIVITY",
+    "defaultLocale": "zh-CN",
+    "locales": "./locales/",
+    "tryPrompts": [
+      "把 D:\\my-web-app 纳入工作树管理",
+      "在我的项目文件夹里建立工作树生态",
+      "为项目新建一个分工作区"
+    ],
+    "skillOverrides": {
+      "arborrelay-workspace": {
+        "displayName": "ArborRelay 工作区",
+        "description": "把一个或多个项目文件夹纳入工作树治理"
+      }
+    }
+  },
+  "skills": "./skills/",
+  "hooks": [
+    {
+      "event": "PreToolUse",
+      "matcher": ".*",
+      "command": "py -3 -B ./hooks/pre_tool_guard.py",
+      "timeout": 5
+    },
+    {
+      "event": "Stop",
+      "matcher": "",
+      "command": "py -3 -B ./hooks/context_stop.py",
+      "timeout": 5
+    }
+  ]
+}

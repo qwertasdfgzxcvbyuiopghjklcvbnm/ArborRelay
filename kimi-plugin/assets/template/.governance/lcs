@@ -1,0 +1,107 @@
+Agent：main
+
+Agent：example-agent
+    示例关键词 示例主题
+        软件：示例软件 example-app
+            示例账号或内容标识
+    软件：空授权软件
+    网址：example.com
+
+# ===== LCS-BACKEND-BEGIN =====
+{
+  "agents": {
+    "example-agent": {
+      "exempt": false,
+      "rules": [
+        {
+          "targets": [
+            {
+              "allow": [
+                "示例账号或内容标识"
+              ],
+              "name": "示例软件",
+              "type": "software"
+            },
+            {
+              "allow": [
+                "示例账号或内容标识"
+              ],
+              "name": "example-app",
+              "type": "software"
+            }
+          ],
+          "triggers": [
+            "示例关键词",
+            "示例主题"
+          ]
+        },
+        {
+          "targets": [
+            {
+              "allow": [],
+              "name": "空授权软件",
+              "type": "software"
+            }
+          ],
+          "triggers": []
+        },
+        {
+          "targets": [
+            {
+              "allow": [],
+              "name": "example.com",
+              "type": "url"
+            }
+          ],
+          "triggers": []
+        }
+      ]
+    },
+    "main": {
+      "exempt": true,
+      "rules": []
+    }
+  },
+  "globals": [],
+  "registrationBranches": [
+    {
+      "agents": [
+        "main"
+      ],
+      "exempt": true,
+      "line": 0,
+      "triggers": []
+    },
+    {
+      "agents": [
+        "example-agent"
+      ],
+      "exempt": false,
+      "line": 2,
+      "triggers": [
+        "示例关键词",
+        "示例主题"
+      ]
+    }
+  ],
+  "sourceHash": "5696aab5aeb4b60897c9e042be0ffd1c969b02c0c7521a1bafc4d257565e15b0",
+  "targets": [
+    {
+      "name": "示例软件",
+      "type": "software"
+    },
+    {
+      "name": "example-app",
+      "type": "software"
+    },
+    {
+      "name": "空授权软件",
+      "type": "software"
+    },
+    {
+      "name": "example.com",
+      "type": "url"
+    }
+  ]
+}
+# ===== LCS-BACKEND-END =====

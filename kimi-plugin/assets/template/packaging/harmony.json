@@ -1,0 +1,19 @@
+{
+  "productName": "工作树",
+  "version": "1.0.0",
+  "target": "harmony",
+  "format": "hap",
+  "output": "dist/工作树-1.0.0-harmony.hap",
+  "pythonCommand": "python3 -B",
+  "installDirPrompt": true,
+  "drivePrompt": true,
+  "readmeAutoOpen": true,
+  "includeAllPlatformDrivers": false,
+  "packagingEnabled": false,
+  "backupBeforeOverwrite": true,
+  "restoreOnFailure": true,
+  "doNotKillRunningProcesses": true,
+  "allowUninstall": false,
+  "uninstallPlanOnly": true,
+  "note": "当前核心为 Python／Node，尚未建立 ArkTS 电脑应用、Hvigor 构建和签名运行链，本轮未生成鸿蒙电脑 HAP。"
+}

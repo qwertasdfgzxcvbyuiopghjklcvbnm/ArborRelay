@@ -1,0 +1,19 @@
+{
+  "productName": "工作树",
+  "version": "1.0.0",
+  "target": "linux",
+  "format": "AppImage",
+  "output": "dist/工作树-1.0.0-x86_64.AppImage",
+  "pythonCommand": "python3 -B",
+  "installDirPrompt": true,
+  "drivePrompt": true,
+  "readmeAutoOpen": true,
+  "includeAllPlatformDrivers": false,
+  "packagingEnabled": false,
+  "backupBeforeOverwrite": true,
+  "restoreOnFailure": true,
+  "doNotKillRunningProcesses": true,
+  "allowUninstall": false,
+  "uninstallPlanOnly": true,
+  "note": "mksquashfs 可用，但官方 appimagetool 下载持续过慢且未完成；本轮未生成 AppImage，未做 Linux 运行验收。"
+}

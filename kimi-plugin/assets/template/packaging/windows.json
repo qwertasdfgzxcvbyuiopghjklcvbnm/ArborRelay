@@ -1,0 +1,20 @@
+{
+  "productName": "工作树",
+  "version": "1.2.3",
+  "target": "windows",
+  "format": "exe",
+  "output": "dist/工作树-1.2.3-windows-x64.exe",
+  "pythonCommand": "py -3 -B",
+  "installDirPrompt": true,
+  "drivePrompt": true,
+  "driveDiscovery": "fixed-drive-letters-minimal",
+  "readmeAutoOpen": true,
+  "includeAllPlatformDrivers": false,
+  "packagingEnabled": true,
+  "backupBeforeOverwrite": true,
+  "restoreOnFailure": true,
+  "doNotKillRunningProcesses": true,
+  "allowUninstall": true,
+  "uninstallPlanOnly": false,
+  "note": "同一顶级分支内认领即可共管，跨分支仍拒绝，认领后不得换绑；绑定身份优先于陈旧环境值。Windows 原子写入会先解除隐藏或只读属性并恢复。"
+}

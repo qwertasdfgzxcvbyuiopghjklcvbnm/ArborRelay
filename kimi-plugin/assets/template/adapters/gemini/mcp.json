@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "shared-workspace-governance": {
+      "command": "py",
+      "args": ["-3", "-B", "./adapters/chatgpt/mcp_server.py"],
+      "cwd": ".",
+      "env": {
+        "WORKSPACE_ROOT": "${GEMINI_PROJECT_DIR}",
+        "WORKSPACE_AGENT_ID": "${WORKSPACE_AGENT_ID}",
+        "WORKSPACE_SESSION_ID": "${WORKSPACE_SESSION_ID}"
+      }
+    }
+  }
+}
