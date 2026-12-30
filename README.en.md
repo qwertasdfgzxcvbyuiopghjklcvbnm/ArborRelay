@@ -36,7 +36,7 @@ ArborRelay now has a documented remote MCP deployment path and a local packaging
 
 - **Kimi Chat:** Kimi web and mobile plugin surfaces support MCP + Skills; create/register the personal plugin through Kimi Work Plugin Builder, then install it in Personal.
 - **Claude (historical adapter; license restrictions apply):** remote MCP custom connectors are available on web; mobile connector installation is currently beta.
-- **ChatGPT:** custom MCP connections are web-only; full write-capable MCP requires eligible Business or Enterprise/Edu workspaces. Pro supports read/fetch only.
+- **ChatGPT:** custom MCP connections are web-only; write access depends on the host capabilities and workspace permissions.
 - **Other providers:** use their remote MCP adapters only after verifying the provider's current MCP transport, authentication and mobile availability.
 
 See [PLATFORM_SUPPORT.md](PLATFORM_SUPPORT.md), [REMOTE_MCP_QUICKSTART.md](REMOTE_MCP_QUICKSTART.md), and the platform adapter guides. The ZIP is a **server deployment bundle**, not a mobile app binary or a preconfigured plugin. The remote service governs only calls routed through its MCP tools; it does not intercept unrelated native tools, shell or browser operations.

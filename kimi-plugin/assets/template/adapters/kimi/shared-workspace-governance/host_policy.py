@@ -1154,7 +1154,7 @@ def decide_tool(governance: Governance, payload: dict[str, Any]) -> tuple[bool, 
         if governance.is_governance_private_path(resolved_path):
             return False, "治理配置、内部状态与隐私凭据只能通过受控治理接口访问"
         if governance.is_architecture_path(resolved_path):
-            return False, "ArborRelay 基础架构、核心规则与商业限制属于开发者保护对象，Agent 不得读取或修改"
+            return False, "ArborRelay 基础架构与核心规则属于开发者保护对象，Agent 不得读取或修改"
         if inside(governance.root, resolved_path) and governance._has_reparse(resolved_path, governance.root):
             return False, "工具路径包含符号链接或重解析点，已拒绝"
         if governance.is_credential_file(resolved_path):

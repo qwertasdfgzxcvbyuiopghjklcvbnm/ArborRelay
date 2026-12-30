@@ -160,12 +160,17 @@ class WorkspaceGraphMixin:
         }
 
     def _subordinates(self, registry: dict[str, Any], agent_id: str) -> set[str]:
+        # Build an adjacency index for this exact registry snapshot; no
+        # cross-request cache that could outlive authorization changes.
+        children: dict[str | None, list[str]] = {}
+        for candidate, record in registry["agents"].items():
+            children.setdefault(record.get("worktree_id"), []).append(candidate)
         result: set[str] = set()
         pending = [agent_id]
         while pending:
             supervisor = pending.pop()
-            for candidate, record in registry["agents"].items():
-                if record.get("worktree_id") == supervisor and candidate not in result:
+            for candidate in children.get(supervisor, ()):
+                if candidate not in result:
                     result.add(candidate)
                     pending.append(candidate)
         return result
@@ -180,10 +185,11 @@ class WorkspaceGraphMixin:
 
     def _related_roots(self, registry: dict[str, Any], agent_id: str) -> set[str]:
         related = {agent_id, *self._subordinates(registry, agent_id), *self._supervisors(registry, agent_id)}
-        roots: set[str] = set()
-        for related_agent in related:
-            roots.update(self._agent_roots(registry, related_agent))
-        return roots
+        return {
+            node_id.split("/", 1)[0].casefold()
+            for node_id, node in registry["nodes"].items()
+            if any(member in related for member in node["members"])
+        }
 
     def _assert_single_related_root(self, registry: dict[str, Any], agent_id: str, new_root: str) -> None:
         roots = self._related_roots(registry, agent_id)

@@ -5,7 +5,7 @@ This adapter exposes the ArborRelay governance core over authenticated MCP Strea
 ## Platform limits
 
 - ChatGPT custom MCP servers can currently be connected from ChatGPT on the web, not the mobile app.
-- Current OpenAI documentation lists full MCP (including write tools) for Business and Enterprise/Edu workspaces on ChatGPT web. Pro can connect custom MCP servers with read/fetch permissions only. Free is not listed as supporting custom MCP connections. This user's current Free account cannot install or use this adapter; Pro would be read-only, while write access requires Business or Enterprise/Edu and the required workspace permissions.
+- Custom MCP availability and write access depend on the host’s current capabilities and workspace permissions. Verify access in your own account before enabling this adapter.
 - For a private local server, prefer OpenAI's Secure MCP Tunnel rather than exposing a machine port directly. A public HTTPS endpoint is also supported.
 - This MCP adapter does not intercept ChatGPT built-in tools, file uploads, or unrelated connectors. It governs only operations routed through ArborRelay MCP tools.
 
@@ -64,4 +64,4 @@ The remote server still does not expose registry-file editing, arbitrary shell, 
 - Do not expose a real accounts.json, passwords, cookies, recovery codes or private keys in the cloud volume unless you have deliberately designed a secure credential workflow for that deployment.
 - A remote MCP service is not an operating-system sandbox. It cannot control tools that the AI host invokes outside this MCP server.
 - A cloud workspace is a separate copy until a deliberate sync or pull-request workflow is configured.
-- Before production, review the host's app permissions, data residency, retention, billing and incident response settings.
+- Before production, review the host's app permissions, data residency, retention and incident response settings.

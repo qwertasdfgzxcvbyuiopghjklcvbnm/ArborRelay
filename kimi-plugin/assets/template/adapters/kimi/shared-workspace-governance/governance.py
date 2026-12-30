@@ -46,19 +46,16 @@ VISUALIZATION_FILES = {"可视化.html", "可视化服务.js", "package.json", "
 
 ARCHITECTURE_ROOTS = {
     "adapters", "hooks", "tools", "packaging", ".github", "installer",
-    "installers", "scripts", "subscriptions", "billing", "commercial",
-    "commercialization", "docs", "kimi-plugin", "tests",
+    "installers", "scripts", "subscriptions", "docs", "kimi-plugin", "tests",
     ".qoder", ".workbuddy-plugin", ".codex-plugin",
 }
 ARCHITECTURE_ROOT_FILES = {
     "agents.md", "宪法.md", "法典.md", "authorization_model.md",
-    "security_policy.md", "commercialization.md", "subscription_policy.md",
+    "security_policy.md",
     "release-manifest.json", "release_checks.py", "license", "license.md",
     "privacy_policy_draft.md", "terms_of_service_draft.md",
     "governance_architecture.md", "security_review_25.md",
     "remediation_report.md", "platform_support.md", "remote_mcp_quickstart.md",
-    "account_and_lifetime_edition.md", "business_edition.md",
-    "business_go_to_market.md",
 }
 ARCHITECTURE_FILENAMES = {"agents.md", "宪法.md", "法典.md"}
 SAFE_SHELL_COMMANDS = {"pwd", "ls", "cat", "head", "tail", "grep", "rg", "find", "which", "wc"}
@@ -713,7 +710,7 @@ class Governance(FilesystemOperationsMixin, AuthorizationMixin, ContextOperation
             if self.is_governance_private_path(path):
                 return False, "治理配置与内部状态只能通过受控治理接口访问", path
             if self.is_architecture_path(path):
-                return False, "ArborRelay 基础架构、核心规则与商业限制属于开发者保护对象，Agent 不得读取", path
+                return False, "ArborRelay 基础架构与核心规则属于开发者保护对象，Agent 不得读取", path
             if self._has_reparse(path):
                 return False, "读取路径包含符号链接或重解析点，已拒绝", path
             boundary = self._workspace_read_boundary(agent_id, path)
@@ -736,7 +733,7 @@ class Governance(FilesystemOperationsMixin, AuthorizationMixin, ContextOperation
         if self.is_credential_file(path):
             return False, "凭据文件只能由用户或凭据守卫管理，禁止写入、覆盖、移动或下载", path
         if self.is_architecture_path(path):
-            return False, "ArborRelay 基础架构、核心规则与商业限制只能由开发者通过受控维护流程修改", path
+            return False, "ArborRelay 基础架构与核心规则只能由开发者通过受控维护流程修改", path
         # No Agent, including the main administrator, may mutate governance
         # configuration/state through generic filesystem tools. This also blocks
         # hard-link aliases outside .governance, not only lexical paths under it.

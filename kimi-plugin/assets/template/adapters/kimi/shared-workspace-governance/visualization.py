@@ -45,6 +45,9 @@ function findRoot(start) {
 
 const ROOT = findRoot(process.cwd())
 const REGISTRY = path.join(ROOT, '.governance', 'state', 'registry.json')
+const CONFIG = JSON.parse(fs.readFileSync(path.join(ROOT, '.governance', 'config.json'), 'utf8'))
+const WORKSPACE_FOLDER = CONFIG.workspaceFolder ?? '主工作区'
+const WORK_ROOT = path.resolve(ROOT, WORKSPACE_FOLDER)
 const GOVERNANCE = path.join(ROOT, '.governance', 'governance.py')
 
 function primaryArborRelay(nodeId) {
@@ -85,8 +88,12 @@ function snapshot() {
   const problems = []
   for (const [id, node] of Object.entries(registry.nodes || {})) {
     if (id !== ROOT_NODE && !id.startsWith(ROOT_NODE + '/')) continue
-    const nodePath = path.join(ROOT, '主工作区', ...id.split('/'))
-    if (!fs.existsSync(nodePath)) problems.push(`节点目录缺失：${id}`)
+    const nodePath = path.join(WORK_ROOT, ...id.split('/'))
+    let exists = false
+    try { exists = fs.statSync(nodePath).isDirectory() } catch (error) {
+      if (!['ENOENT', 'ENOTDIR'].includes(error?.code)) throw error
+    }
+    if (!exists) problems.push(`节点目录缺失：${id}`)
     const members = Object.entries(node.members || {}).map(([agentId, role]) => ({
       agent_id: agentId,
       role,
@@ -97,7 +104,7 @@ function snapshot() {
     nodes.push({
       id, parent: id.includes('/') ? id.slice(0, id.lastIndexOf('/')) : null,
       members, created_at: node.created_at || null,
-      path: nodePath, exists: fs.existsSync(nodePath),
+      path: nodePath, exists,
     })
   }
   nodes.sort((a, b) => a.id.localeCompare(b.id, 'zh-CN'))
@@ -113,12 +120,14 @@ function sendJson(response, status, value) {
   response.end(body)
 }
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)) }
-async function treeResponse(since) {
+async function treeResponse(since, response) {
+  if (response.destroyed) return null
   let current = snapshot()
   if (!since || since !== current.hash) return current
   const deadline = Date.now() + 15000
   while (Date.now() < deadline) {
     await sleep(400)
+    if (response.destroyed) return null
     current = snapshot()
     if (current.hash !== since) return current
   }
@@ -200,7 +209,7 @@ const server = http.createServer(async (request, response) => {
           sendJson(response, 404, { error: '工作区未登记' })
           return
         }
-        const folder = path.join(ROOT, '主工作区', ...source.split('/'))
+        const folder = path.join(WORK_ROOT, ...source.split('/'))
         if (!fs.existsSync(folder) || !fs.statSync(folder).isDirectory()) {
           sendJson(response, 404, { error: `工作区文件夹不存在：${source}` })
           return
@@ -224,7 +233,7 @@ const server = http.createServer(async (request, response) => {
           sendJson(response, 400, { error: '删除模式无效' })
           return
         }
-        if (['', '.', '主工作区', path.basename(ROOT)].includes(source) || path.resolve(source) === ROOT) {
+        if (['', '.', WORKSPACE_FOLDER, path.basename(ROOT)].includes(source) || path.resolve(source) === ROOT) {
           sendJson(response, 200, { requiresUninstall: true, question: '是否彻底卸载？' })
           return
         }
@@ -265,7 +274,8 @@ const server = http.createServer(async (request, response) => {
       return
     }
     if (url.pathname === '/api/tree') {
-      sendJson(response, 200, await treeResponse(url.searchParams.get('since')))
+      const result = await treeResponse(url.searchParams.get('since'), response)
+      if (!response.destroyed && result !== null) sendJson(response, 200, result)
       return
     }
     if (url.pathname === '/health') {
@@ -280,7 +290,7 @@ const server = http.createServer(async (request, response) => {
       return
     }
     sendJson(response, 404, { error: 'not_found' })
-  } catch (error) { sendJson(response, 500, { error: String(error?.message || error) }) }
+  } catch (error) { if (!response.destroyed) sendJson(response, 500, { error: String(error?.message || error) }) }
 })
 server.listen(options.port, options.host, () => {
   const address = server.address()

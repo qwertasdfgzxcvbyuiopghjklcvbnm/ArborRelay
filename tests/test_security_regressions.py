@@ -593,7 +593,7 @@ class ArborRelaySecurityTests(unittest.TestCase):
 
     def test_remote_authenticated_main_token_remains_subject_to_architecture_guard(self):
         with patch.dict(os.environ, {"ARBORRELAY_ROOT": str(self.root)}):
-            with self.assertRaisesRegex(Exception, "基础架构、核心规则与商业限制"):
+            with self.assertRaisesRegex(Exception, "基础架构与核心规则"):
                 REMOTE._call_tool(
                     "workspace_write_file", {"path": "AGENTS.md", "content": "main administrator"},
                     "main", "remote-transport-session"
@@ -1713,6 +1713,126 @@ class ArborRelaySecurityTests(unittest.TestCase):
         self.assertIn("owner:session-a", sessions)
         self.assertIn("owner:session-b", sessions)
         self.assertEqual(len(results), 2)
+
+    def test_context_commit_recovers_after_each_materialization_interruption(self):
+        context_globals = self.gov.context_save.__func__.__globals__
+        original_json, original_text = context_globals["atomic_json"], context_globals["atomic_text"]
+        draft = self.root / "主工作区/alpha/recovery.md"
+        for boundary in ("context-pending.json", "latest.md", "latest.json", "context-sessions.json"):
+            with self.subTest(boundary=boundary):
+                draft.write_text("before " + boundary, encoding="utf-8")
+                self.gov.context_save("owner", "previous-" + boundary, str(draft))
+                draft.write_text("after " + boundary, encoding="utf-8")
+                def interrupt_json(path, value):
+                    original_json(path, value)
+                    if path.name == boundary:
+                        raise SystemExit("simulated process interruption")
+                def interrupt_text(path, value):
+                    original_text(path, value)
+                    if path.name == boundary:
+                        raise SystemExit("simulated process interruption")
+                with patch.dict(context_globals, {"atomic_json": interrupt_json, "atomic_text": interrupt_text}):
+                    with self.assertRaises(SystemExit):
+                        self.gov.context_save("owner", "interrupted-" + boundary, str(draft))
+                # A fresh instance reads the prior durable registry and completes redo.
+                reopened = CORE.Governance(self.root)
+                reopened._audit = lambda *a, **k: None
+                restored = reopened.context_load("owner")
+                self.assertIn("after " + boundary, restored["summary"])
+                self.assertTrue(reopened.context_status("owner", "interrupted-" + boundary)["saved"])
+                self.assertTrue(reopened.context_status("owner", "previous-" + boundary)["saved"])
+                self.assertFalse((self.gov.state / "context-pending.json").exists())
+
+    def test_context_index_growth_rejected_before_any_commit(self):
+        draft = self.root / "主工作区/alpha/index-boundary.md"
+        draft.write_text("first", encoding="utf-8")
+        self.gov.context_save("owner", "first", str(draft))
+        index = self.gov.state / "context-sessions.json"
+        old_data = index.read_bytes()
+        draft.write_text("second", encoding="utf-8")
+        with patch.object(self.gov, "CONTEXT_INDEX_MAX_BYTES", len(old_data), create=True):
+            with self.assertRaisesRegex(CORE.GovernanceError, "将超过安全读取上限"):
+                self.gov.context_save("owner", "second", str(draft))
+            self.assertEqual(index.read_bytes(), old_data)
+            self.assertIn("first", self.gov.context_load("owner")["summary"])
+            self.assertFalse(self.gov.context_status("owner", "second")["saved"])
+
+    def test_context_pending_link_rejected(self):
+        draft = self.root / "主工作区/alpha/pending-link.md"
+        draft.write_text("ordinary", encoding="utf-8")
+        pending = self.gov.state / "context-pending.json"
+        outside = self.root / "outside.txt"
+        outside.write_text("preserve", encoding="utf-8")
+        try:
+            pending.symlink_to(outside)
+        except OSError:
+            self.skipTest("requires symlink privileges")
+        with self.assertRaisesRegex(CORE.GovernanceError, "事务日志包含链接"):
+            self.gov.context_save("owner", "first", str(draft))
+        self.assertEqual(outside.read_text(encoding="utf-8"), "preserve")
+
+    def test_move_conflict_preserves_both_files(self):
+        source = self.root / "主工作区/alpha/source.txt"
+        target = self.root / "主工作区/alpha/target.txt"
+        source.write_text("source", encoding="utf-8")
+        target.write_text("target", encoding="utf-8")
+        with self.assertRaisesRegex(CORE.GovernanceError, "目标已存在"):
+            self.gov.move_path("owner", str(source), str(target))
+        self.assertEqual(source.read_text(encoding="utf-8"), "source")
+        self.assertEqual(target.read_text(encoding="utf-8"), "target")
+        self.gov.recycle("owner", str(target))
+        self.gov.move_path("owner", str(source), str(target))
+        self.assertEqual(target.read_text(encoding="utf-8"), "source")
+
+    def test_restore_failed_rename_preserves_displaced_target(self):
+        import errno
+        source = self.root / "主工作区/alpha/restore.txt"
+        source.write_text("previous", encoding="utf-8")
+        entry = self.gov.recycle("owner", str(source))
+        source.write_text("current", encoding="utf-8")
+        original_rename = os.rename
+        recycled = self.gov._agent_bin("owner") / entry["entry_id"] / "item"
+        def fail_rename(a, b, *args, **kwargs):
+            if Path(a) == recycled:
+                raise OSError(errno.EIO, "injected source rename failure")
+            return original_rename(a, b, *args, **kwargs)
+        with patch("os.rename", side_effect=fail_rename):
+            with self.assertRaises(OSError):
+                self.gov.restore("owner", entry["entry_id"])
+        self.assertEqual(source.read_text(encoding="utf-8"), "current")
+        self.assertEqual(recycled.read_text(encoding="utf-8"), "previous")
+        self.gov.restore("owner", entry["entry_id"])
+        self.assertEqual(source.read_text(encoding="utf-8"), "previous")
+
+    def test_related_graph_index_equivalent_to_original_walk(self):
+        import random
+        def old_subordinates(reg, agent):
+            result, pending = set(), [agent]
+            while pending:
+                supervisor = pending.pop()
+                for candidate, record in reg["agents"].items():
+                    if record.get("worktree_id") == supervisor and candidate not in result:
+                        result.add(candidate)
+                        pending.append(candidate)
+            return result
+        rng = random.Random(1254)
+        for count in (1, 5, 20, 100, 1000):
+            ids = [f"a{i}" for i in range(count)]
+            reg = {"agents": {a: {"worktree_id": ids[i-1] if i else None} for i,a in enumerate(ids)},
+                   "nodes": {f"root{i%7}/n{i}": {"members": {a: "worktree"}} for i,a in enumerate(ids)}}
+            for _ in range(2):
+                for a in ids if count < 100 else [ids[0], ids[count//2], ids[-1]]:
+                    old = old_subordinates(reg, a)
+                    self.assertEqual(self.gov._subordinates(reg,a), old)
+                    related = {a, *old, *self.gov._supervisors(reg,a)}
+                    expected = set()
+                    for member in related:
+                        expected.update(self.gov._agent_roots(reg, member))
+                    self.assertEqual(self.gov._related_roots(reg,a), expected)
+                # Random reassignment, including malformed cycles, for algorithm
+                # equivalence only; production registry validation is unchanged.
+                for i,a in enumerate(ids):
+                    reg["agents"][a]["worktree_id"] = rng.choice(ids + [None])
 
     def test_shared_context_save_respects_agent_write_scope(self):
         registry = self.gov._load_registry()

@@ -95,9 +95,13 @@ class FilesystemOperationsMixin:
                 raise GovernanceError("移动路径在授权后出现链接或重解析点，已拒绝")
             if not source.exists():
                 raise GovernanceError("源路径在移动期间消失")
-            if target.is_dir() and source.is_dir():
-                raise GovernanceError("不能用目录覆盖目录；请逐项移动或请求用户授权整理")
-            os.replace(source, target)
+            if source == target:
+                raise GovernanceError("源路径与目标路径相同")
+            if target.exists() or target.is_symlink():
+                raise GovernanceError("移动目标已存在；如需替换，请先将目标回收到 Agent bin")
+            # Registry lock serializes governed moves. The guard is not an OS
+            # sandbox; a separate unguided writer must not race this operation.
+            os.rename(source, target)
         self._audit("move_path", agent_id, source=os.fspath(source), target=os.fspath(target))
         return {"source": os.fspath(source), "target": os.fspath(target)}
 
@@ -182,12 +186,21 @@ class FilesystemOperationsMixin:
             target.parent.mkdir(parents=True, exist_ok=True)
             if self._has_reparse(target):
                 raise GovernanceError("恢复目标路径包含链接或重解析点")
-            if target.exists():
-                # 覆盖前先把现有内容回收到同一 Agent 的 bin，避免隐性永久删除。
-                recycled_manifest = self._recycle_locked(agent_id, target)
             if self._has_reparse(item_path, self.root):
                 raise GovernanceError("回收内容包含符号链接或重解析点")
-            shutil.move(os.fspath(item_path), os.fspath(target))
+            if target.exists():
+                # Preserve any displaced content, and restore it on a failed rename.
+                recycled_manifest = self._recycle_locked(agent_id, target)
+            try:
+                # Same-volume atomic rename; avoid shutil.move's partial copies.
+                os.rename(item_path, target)
+            except OSError:
+                if recycled_manifest and not target.exists() and not target.is_symlink():
+                    displaced = self._agent_bin(agent_id) / recycled_manifest["entry_id"]
+                    os.rename(displaced / "item", target)
+                    recycled_manifest.update({"status": "restored", "restored_at": utcnow()})
+                    atomic_json(displaced / "manifest.json", recycled_manifest)
+                raise
             manifest.update({"status": "restored", "restored_at": utcnow()})
             atomic_json(manifest_path, manifest)
         if recycled_manifest:

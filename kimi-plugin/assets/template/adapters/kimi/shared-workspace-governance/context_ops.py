@@ -22,6 +22,90 @@ def bind(core_globals: dict[str, Any]) -> None:
 
 
 class ContextOperationsMixin:
+    CONTEXT_INDEX_MAX_BYTES = 16 * 1024 * 1024
+
+    def _context_plain_file(self, path: Path, label: str) -> bool:
+        if not path.exists() and not path.is_symlink():
+            return False
+        if self._has_reparse(path, self.root) or self._is_governance_hardlink_alias(path) or not path.is_file():
+            raise GovernanceError(label + "包含链接或不是普通文件")
+        return True
+
+    def _read_context_sessions(self) -> dict[str, Any]:
+        path = self.state / "context-sessions.json"
+        if not self._context_plain_file(path, "共享上下文会话索引"):
+            return {}
+        if path.stat().st_size > self.CONTEXT_INDEX_MAX_BYTES:
+            raise GovernanceError("共享上下文会话索引超过安全读取上限")
+        try:
+            sessions = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise GovernanceError("共享上下文会话索引损坏") from error
+        if not isinstance(sessions, dict):
+            raise GovernanceError("共享上下文会话索引结构损坏")
+        return sessions
+
+    def _check_context_index_size(self, sessions: dict[str, Any]) -> None:
+        encoded = json.dumps(sessions, ensure_ascii=False, indent=2) + "\n"
+        # atomic_text uses platform-default newline translation.
+        if os.linesep != "\n":
+            encoded = encoded.replace("\n", os.linesep)
+        if len(encoded.encode("utf-8")) > self.CONTEXT_INDEX_MAX_BYTES:
+            raise GovernanceError("共享上下文会话索引将超过安全读取上限；未执行保存")
+
+    def _recover_context_transaction(self) -> None:
+        # Called only while holding the registry lock. A process crash after
+        # the atomic journal write leaves the same idempotent redo operation.
+        journal = self.state / "context-pending.json"
+        if not self._context_plain_file(journal, "共享上下文事务日志"):
+            return
+        maximum = int(self.config.get("contextMaxChars", 12000))
+        if journal.stat().st_size > maximum * 12 + 65536:
+            raise GovernanceError("共享上下文事务日志超过安全读取上限")
+        try:
+            pending = json.loads(journal.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            raise GovernanceError("共享上下文事务日志损坏") from error
+        if not isinstance(pending, dict) or set(pending) != {"journal_format", "markdown", "metadata"} or pending["journal_format"] != 1:
+            raise GovernanceError("共享上下文事务日志结构损坏")
+        metadata, markdown = pending["metadata"], pending["markdown"]
+        fields = {"function_id", "agent_id", "platform", "session_id", "updated_at", "characters", "sections", "sha256"}
+        if not isinstance(metadata, dict) or set(metadata) != fields or not isinstance(markdown, str):
+            raise GovernanceError("共享上下文事务元数据损坏")
+        if any(not isinstance(metadata[k], str) or not metadata[k] for k in
+               ("function_id", "agent_id", "platform", "session_id", "updated_at", "sha256")):
+            raise GovernanceError("共享上下文事务元数据损坏")
+        function_id = self.valid_agent(metadata["function_id"])
+        agent_id = self.valid_agent(metadata["agent_id"])
+        session_id = metadata["session_id"]
+        header, separator, summary = markdown.partition("\n\n")
+        summary = summary.rstrip("\n")
+        if (len(session_id) > 512 or any(ord(c) < 32 or ord(c) == 127 for c in session_id)
+                or not separator or f"function_id: {function_id};" not in header
+                or metadata["sections"] != list(CONTEXT_SECTIONS)
+                or type(metadata["characters"]) is not int or metadata["characters"] != len(summary)
+                or len(summary) > maximum or len(metadata["sha256"]) != 64
+                or any(c not in "0123456789abcdef" for c in metadata["sha256"])
+                or not hmac.compare_digest(metadata["sha256"], hashlib.sha256(summary.encode("utf-8")).hexdigest())
+                or self.outbound_problem(summary)):
+            raise GovernanceError("共享上下文事务完整性校验失败")
+        target = self.context_root / function_id
+        if self._has_reparse(self.context_root, self.root) or self._has_reparse(target, self.root) or (
+                self.context_root.exists() and not self.context_root.is_dir()) or (
+                target.exists() and not target.is_dir()):
+            raise GovernanceError("共享上下文目标目录包含链接或不是普通目录")
+        target.mkdir(parents=True, exist_ok=True)
+        markdown_path, metadata_path = target / "latest.md", target / "latest.json"
+        self._context_plain_file(markdown_path, "共享上下文目标文件")
+        self._context_plain_file(metadata_path, "共享上下文目标文件")
+        sessions = self._read_context_sessions()
+        sessions[f"{agent_id}:{session_id}"] = metadata
+        self._check_context_index_size(sessions)
+        atomic_text(markdown_path, markdown)
+        atomic_json(metadata_path, metadata)
+        atomic_json(self.state / "context-sessions.json", sessions)
+        journal.unlink()
+
     def context_save(self, agent_id: str, session_id: str, summary_raw: str) -> dict[str, Any]:
         if (
             not isinstance(session_id, str) or not session_id or len(session_id) > 512
@@ -36,6 +120,7 @@ class ContextOperationsMixin:
             is_admin = self.is_main(agent_id, True)
             if agent_record is None and not is_admin:
                 raise GovernanceError("Agent 未登记")
+            self._recover_context_transaction()
             ok, reason, summary_path = self.check(agent_id, summary_raw, "write", main=is_admin)
             if not ok:
                 self._audit("deny", agent_id, operation="context_save", path=os.fspath(summary_path), reason=reason)
@@ -88,28 +173,15 @@ class ContextOperationsMixin:
                 "sections": list(CONTEXT_SECTIONS),
                 "sha256": hashlib.sha256(summary.encode("utf-8")).hexdigest(),
             }
-            sessions_file = self.state / "context-sessions.json"
-            if sessions_file.exists() or sessions_file.is_symlink():
-                if (
-                    self._has_reparse(sessions_file, self.root)
-                    or self._is_governance_hardlink_alias(sessions_file)
-                    or not sessions_file.is_file()
-                ):
-                    raise GovernanceError("共享上下文会话索引包含链接或不是普通文件")
-                if sessions_file.stat().st_size > 16 * 1024 * 1024:
-                    raise GovernanceError("共享上下文会话索引超过安全读取上限")
-                try:
-                    sessions = json.loads(sessions_file.read_text(encoding="utf-8"))
-                except (OSError, UnicodeError, json.JSONDecodeError) as error:
-                    raise GovernanceError("共享上下文会话索引损坏") from error
-                if not isinstance(sessions, dict):
-                    raise GovernanceError("共享上下文会话索引结构损坏")
-            else:
-                sessions = {}
+            # The journal is the commit point for an accepted context update.
+            # All API readers hold the same registry lock and finish a pending
+            # transaction before reading the legacy materialized files.
+            sessions = self._read_context_sessions()
             sessions[f"{agent_id}:{session_id}"] = metadata
-            atomic_text(target / "latest.md", header + summary + "\n")
-            atomic_json(target / "latest.json", metadata)
-            atomic_json(sessions_file, sessions)
+            self._check_context_index_size(sessions)
+            journal = self.state / "context-pending.json"
+            atomic_json(journal, {"journal_format": 1, "markdown": header + summary + "\n", "metadata": metadata})
+            self._recover_context_transaction()
         self._audit("context_save", agent_id, function_id=function_id, characters=len(summary))
         return metadata
 
@@ -122,6 +194,7 @@ class ContextOperationsMixin:
             is_admin = self.is_main(agent_id, True)
             if agent_record is None and not is_admin:
                 raise GovernanceError("Agent 未登记")
+            self._recover_context_transaction()
             if function_id is None:
                 function_id = agent_record.get("function_id") if agent_record is not None else agent_id
             if not isinstance(function_id, str) or not function_id:
@@ -232,23 +305,8 @@ class ContextOperationsMixin:
             registry = self._load_registry()
             if agent_id not in registry["agents"] and not self.is_main(agent_id, True):
                 raise GovernanceError("Agent 未登记")
-            sessions_file = self.state / "context-sessions.json"
-            if not sessions_file.exists() and not sessions_file.is_symlink():
-                return {"saved": False, "latest": None}
-            if (
-                self._has_reparse(sessions_file, self.root)
-                or self._is_governance_hardlink_alias(sessions_file)
-                or not sessions_file.is_file()
-            ):
-                raise GovernanceError("共享上下文会话索引包含链接或不是普通文件")
-            if sessions_file.stat().st_size > 16 * 1024 * 1024:
-                raise GovernanceError("共享上下文会话索引超过安全读取上限")
-            try:
-                sessions = json.loads(sessions_file.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, json.JSONDecodeError) as error:
-                raise GovernanceError("共享上下文会话索引损坏") from error
-            if not isinstance(sessions, dict):
-                raise GovernanceError("共享上下文会话索引结构损坏")
+            self._recover_context_transaction()
+            sessions = self._read_context_sessions()
             record = sessions.get(f"{agent_id}:{session_id}")
             if record is not None:
                 allowed_fields = {

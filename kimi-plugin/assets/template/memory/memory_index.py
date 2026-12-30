@@ -122,7 +122,26 @@ def recall(con,scope,query,room=None,kind=None,limit=5,historical=False):
 def handoff(con,scope,limit=20):
     checked_scope(scope)
     if not 1<=limit<=100:raise ValueError("bad limit")
-    return [dict(r) for r in con.execute("SELECT r.*,s.revision FROM records r JOIN snapshots s ON r.scope=s.scope WHERE r.scope=? AND status='active' AND kind IN ('decision','constraint','handoff','open_question','evidence') ORDER BY CASE kind WHEN 'constraint' THEN 0 WHEN 'decision' THEN 1 WHEN 'handoff' THEN 2 WHEN 'open_question' THEN 3 ELSE 4 END,timestamp DESC,id LIMIT ?",(scope,limit))]
+    # Round-robin category ranks prevent a long constraint history from
+    # hiding the newest checkpoint and unresolved question. This is a
+    # retrieval view, not a substitute for loading authoritative rules.
+    sql = """WITH ranked AS (
+      SELECT r.*,s.revision,ROW_NUMBER() OVER (
+        PARTITION BY kind ORDER BY timestamp DESC,id
+      ) AS kind_rank
+      FROM records r JOIN snapshots s ON r.scope=s.scope
+      WHERE r.scope=? AND status='active'
+        AND kind IN ('decision','constraint','handoff','open_question','evidence')
+    ) SELECT * FROM ranked ORDER BY kind_rank,
+      CASE kind WHEN 'handoff' THEN 0 WHEN 'constraint' THEN 1
+        WHEN 'decision' THEN 2 WHEN 'open_question' THEN 3 ELSE 4 END,
+      timestamp DESC,id LIMIT ?"""
+    result=[]
+    for row in con.execute(sql,(scope,limit)):
+        record=dict(row)
+        record.pop("kind_rank")
+        result.append(record)
+    return result
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--db",required=True)

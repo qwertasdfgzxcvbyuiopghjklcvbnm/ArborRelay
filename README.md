@@ -38,7 +38,7 @@ ArborRelay 提供远程 MCP 部署指南，以及可通过本地脚本构建的 
 
 - **Kimi Chat：** Kimi 网页端和移动端插件支持 MCP + Skills；可通过 Kimi Work Plugin Builder 创建/注册个人插件，再安装到 Personal。
 - **Claude：** 原有适配器仅作为历史兼容性参考。任何涉及组合许可排除主体的运行或交付均不获授权。
-- **ChatGPT：** 自定义 MCP 连接目前仅支持网页端；完整写入能力取决于符合条件的 Business 或 Enterprise/Edu 工作区。Pro 支持读取/获取，不支持完整写入。
+- **ChatGPT：** 自定义 MCP 连接目前仅支持网页端；完整写入能力取决于宿主当前开放的功能和工作区权限；有些账号仅支持读取。
 - **其他平台：** 只有在核实其当前 MCP 传输方式、认证机制及移动端可用性后，才应使用对应远程 MCP 适配器。
 
 详见 [平台支持](PLATFORM_SUPPORT.md)、[远程 MCP 快速入门](REMOTE_MCP_QUICKSTART.md) 和各平台适配器指南。ZIP 是**服务器部署包**，不是移动应用安装包，也不是预配置插件。远程服务只治理经其 MCP 工具路由的调用，不会拦截无关的原生工具、Shell 或浏览器操作。

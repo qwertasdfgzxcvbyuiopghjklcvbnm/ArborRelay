@@ -81,6 +81,23 @@ class Tests(unittest.TestCase):
         self.db.execute("CREATE TRIGGER fail_insert BEFORE INSERT ON records WHEN NEW.id='9' BEGIN SELECT RAISE(ABORT,'test failure'); END")
         with self.assertRaises(sqlite3.IntegrityError):refresh(self.db,snapshot("ArborRelay_test","b",[record(9,"new")],"a"))
         self.assertEqual(recall(self.db,"ArborRelay_test","cursor")[0]["revision"],"a"*40)
+    def test_handoff_current_checkpoint_not_starved_by_constraint_history(self):
+        rows=[record(i,f"constraint {i}",kind="constraint") for i in range(50)]
+        rows += [record(50,"current checkpoint",kind="handoff"),
+                 record(51,"pending",kind="open_question"),
+                 record(52,"current decision",kind="decision"),
+                 record(53,"verified evidence",kind="evidence")]
+        rows[50]["timestamp"]="2026-12-31T12:00:00+08:00"
+        refresh(self.db,snapshot("handoff_test","a",rows))
+        for count in (1,5,20,54):
+            hit=handoff(self.db,"handoff_test",count)
+            self.assertEqual(len(hit),count)
+            self.assertEqual(hit[0]["id"],"50")
+            self.assertNotIn("kind_rank",hit[0])
+            if count>=5:
+                self.assertEqual({r["kind"] for r in hit[:5]},
+                                 {"constraint","handoff","decision","open_question","evidence"})
+
     def test_same_commit_dedupe(self):
         self.start()
         m=copy.deepcopy(self.m);m["records"].reverse()

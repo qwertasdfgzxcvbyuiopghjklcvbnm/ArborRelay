@@ -37,7 +37,7 @@ Store plaintext credentials only in the provider's secure authentication setting
 
 - Kimi Chat: create a Personal plugin in Kimi Work Plugin Builder using `https://YOUR-DOMAIN/mcp`, then install it and verify on Kimi Chat web/mobile.
 - Claude: add a custom remote MCP connector from Claude web; mobile installation is in beta and must be verified.
-- ChatGPT: custom MCP is web-only; full MCP is limited to eligible Business and Enterprise/Edu workspaces, while Pro is read/fetch only.
+- ChatGPT: custom MCP is web-only; write access depends on current host capabilities and workspace permissions.
 - Other clients: connect only if their current MCP transport and authentication support match the server.
 
 ## Verify before real use

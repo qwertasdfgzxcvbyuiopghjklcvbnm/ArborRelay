@@ -11,3 +11,11 @@ This is a source-available development release. It is not a hosted service or a 
 ## Post-publication audit and optional modules
 
 The public snapshot was cloned without credentials; all 128 original file blobs matched the reviewed tree, and its 170 tests passed from the fresh checkout. This follow-up adds the optional local index and memory-recall and Proton Mail skills. Full existing + memory tests (178) passed; three additional CLI, license and skill package checks passed separately (181 total). No live Proton account, native viewer, real multi-Agent cluster or production credential store was used or verified. No independent legal opinion is claimed.
+
+## Context and filesystem reliability patch
+- Context saves use a bounded redo journal under the existing registry lock. A subsequent authorized context API call finishes an interrupted materialization; the legacy markdown, metadata and session index remain compatible. A save exceeding the existing index size limit is rejected before committing. This covers process interruption, not a power-loss durability guarantee; the index still needs a scalable replacement.
+- Ordinary moves reject existing destinations. Recycle the destination explicitly before replacing it. Restore checks the recycled item before displacing the destination and attempts to roll back the displacement if the same-volume rename fails. Full filesystem crash recovery is not yet implemented.
+- The local visualization server follows the configured workspace folder, distinguishes directory nodes from ordinary files, and stops polling disconnected clients.
+- Platform access depends on third-party host capabilities; no license or security policy is relaxed.
+- Registry traversal builds a fresh adjacency map per traversal and scans node membership once for related roots. No authorization result is cached across registry revisions.
+- Memory handoff retrieval interleaves record categories so a long rule history cannot crowd out the latest checkpoint. It is not a complete list of governing rules.
