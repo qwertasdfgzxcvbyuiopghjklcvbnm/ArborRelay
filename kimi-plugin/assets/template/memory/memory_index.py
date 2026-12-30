@@ -92,12 +92,33 @@ def refresh(con,manifest):
         if (old["revision"] if old else None)!=previous:
             raise ValueError("stale predecessor; re-read and reconcile, never overwrite")
         con.execute("INSERT INTO snapshots VALUES(?,?,?) ON CONFLICT(scope) DO UPDATE SET revision=excluded.revision,digest=excluded.digest",(scope,revision,digest))
-        con.execute("DELETE FROM terms WHERE scope=?",(scope,))
-        con.execute("DELETE FROM records WHERE scope=?",(scope,))
-        for r in records:
-            con.execute("INSERT INTO records VALUES(?,?,?,?,?,?,?,?,?,?,?)",(scope,*[r[f] for f in ["id","room","kind","status","role","text","source_path","source_anchor","source_sha256","timestamp"]]))
-            words=" ".join(tokens(r["text"]+" "+r["room"]+" "+r["kind"]))
-            con.execute("INSERT INTO terms VALUES(?,?,?)",(scope,r["id"],words))
+        # The manifest remains a complete, validated replacement of this scope.
+        # Compare canonical records under the same write transaction; keep FTS
+        # rowids for unchanged records instead of tokenizing the whole history.
+        fields=("id","room","kind","status","role","text","source_path","source_anchor","source_sha256","timestamp")
+        existing={r["id"]:tuple(r[f] for f in fields) for r in
+                  con.execute("SELECT * FROM records WHERE scope=?",(scope,))}
+        incoming={r["id"]:tuple(r[f] for f in fields) for r in records}
+        term_rows={}
+        for row in con.execute("SELECT rowid,id FROM terms WHERE scope=?",(scope,)):
+            term_rows.setdefault(row["id"],[]).append(row["rowid"])
+        # An old or damaged derived index can have missing, duplicate or
+        # orphaned entries. Repair these conservatively within this scope.
+        changed={key for key,value in incoming.items()
+                 if existing.get(key)!=value or len(term_rows.get(key,[]))!=1}
+        removed=set(existing)-incoming.keys()
+        invalid_terms=set(term_rows)-incoming.keys()
+        for key in sorted(changed|removed|invalid_terms):
+            for rowid in term_rows.get(key,[]):
+                con.execute("DELETE FROM terms WHERE rowid=?",(rowid,))
+            if key in existing and (key in removed or existing[key]!=incoming.get(key)):
+                con.execute("DELETE FROM records WHERE scope=? AND id=?",(scope,key))
+        for key in sorted(changed):
+            values=incoming[key]
+            if existing.get(key)!=values:
+                con.execute("INSERT INTO records VALUES(?,?,?,?,?,?,?,?,?,?,?)",(scope,*values))
+            words=" ".join(tokens(values[5]+" "+values[1]+" "+values[2]))
+            con.execute("INSERT INTO terms VALUES(?,?,?)",(scope,key,words))
         con.execute("COMMIT")
         return {"status":"updated","count":len(records)}
     except BaseException:

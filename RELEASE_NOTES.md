@@ -19,3 +19,7 @@ The public snapshot was cloned without credentials; all 128 original file blobs 
 - Platform access depends on third-party host capabilities; no license or security policy is relaxed.
 - Registry traversal builds a fresh adjacency map per traversal and scans node membership once for related roots. No authorization result is cached across registry revisions.
 - Memory handoff retrieval interleaves record categories so a long rule history cannot crowd out the latest checkpoint. It is not a complete list of governing rules.
+
+## Incremental reviewed memory index
+- Complete manifests still use predecessor checks and one SQLite transaction. New and altered records are tokenized, unchanged rows are reused, and deleted records leave no searchable terms. Missing, orphaned or duplicate term entries are repaired within the refreshed scope. Full manifest validation and scope scans remain; same-source review revision changes and real cluster performance are not implemented by this patch.
+- The regression verifies 1,000 synthetic records with one replacement, one removal and one addition: tokenization falls from 1,000 records to 2. Scope isolation, fresh-index recall equivalence, rollback and stale-writer checks are covered. The full local suite passed 192 tests.

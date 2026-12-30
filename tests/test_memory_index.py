@@ -98,6 +98,52 @@ class Tests(unittest.TestCase):
                 self.assertEqual({r["kind"] for r in hit[:5]},
                                  {"constraint","handoff","decision","open_question","evidence"})
 
+    def test_incremental_refresh_reuses_unchanged_records_and_terms(self):
+        from unittest.mock import patch
+        import memory_index as module
+        rows=[record(i,f"topic{i} shared term") for i in range(1000)]
+        refresh(self.db,snapshot("task","a",rows))
+        refresh(self.db,snapshot("other","b",[record(10,"independent unique")]))
+        self.db.executescript("""
+            CREATE TABLE mutations(op TEXT,id TEXT);
+            CREATE TRIGGER track_delete AFTER DELETE ON records
+                BEGIN INSERT INTO mutations VALUES('delete',OLD.id); END;
+            CREATE TRIGGER track_insert AFTER INSERT ON records
+                BEGIN INSERT INTO mutations VALUES('insert',NEW.id); END;
+        """)
+        updated=copy.deepcopy(rows[1:])
+        updated[9]["text"]="replacement unique"
+        updated[9]["source_sha256"]=hashlib.sha256(updated[9]["text"].encode()).hexdigest()
+        updated.append(record(1000,"fresh document"))
+        with patch.object(module,"tokens",wraps=module.tokens) as tokenize:
+            self.assertEqual(refresh(self.db,snapshot("task","c",updated,"a")),{"status":"updated","count":1000})
+            self.assertEqual(tokenize.call_count,2)
+        writes=set(tuple(r) for r in self.db.execute("SELECT * FROM mutations"))
+        self.assertEqual(writes,{("delete","0"),("delete","10"),("insert","10"),("insert","1000")})
+        oracle=open_db(":memory:")
+        try:
+            refresh(oracle,snapshot("task","c",updated))
+            refresh(oracle,snapshot("other","b",[record(10,"independent unique")]))
+            for scope,query in [("task","shared"),("task","replacement"),("task","topic0"),("task","fresh"),("other","independent")]:
+                self.assertEqual(recall(self.db,scope,query,limit=100),recall(oracle,scope,query,limit=100))
+            self.assertEqual(handoff(self.db,"task"),handoff(oracle,"task"))
+        finally:oracle.close()
+        self.assertEqual(refresh(self.db,snapshot("task","d",updated,"c"))["status"],"updated")
+        self.assertEqual(self.db.execute("SELECT count(*) FROM mutations").fetchone()[0],4)
+        self.assertEqual(recall(self.db,"task","fresh")[0]["revision"],"d"*40)
+
+    def test_incremental_removes_orphaned_duplicate_terms(self):
+        self.start()
+        self.db.execute("INSERT INTO terms VALUES(?,?,?)",("ArborRelay_test","1","stale unwanted"))
+        self.db.execute("INSERT INTO terms VALUES(?,?,?)",("ArborRelay_test","orphan","stale orphan"))
+        self.db.execute("DELETE FROM terms WHERE scope=? AND id=?",("ArborRelay_test","4"))
+        refresh(self.db,snapshot("other","c",[record(1,"unrelated")]))
+        refresh(self.db,snapshot("ArborRelay_test","b",self.m["records"],"a"))
+        self.assertEqual(self.db.execute("SELECT count(*) FROM terms WHERE scope='ArborRelay_test'").fetchone()[0],4)
+        self.assertEqual(recall(self.db,"ArborRelay_test","stale"),[])
+        self.assertEqual(recall(self.db,"ArborRelay_test","渲染")[0]["id"],"4")
+        self.assertEqual(recall(self.db,"other","unrelated")[0]["id"],"1")
+
     def test_same_commit_dedupe(self):
         self.start()
         m=copy.deepcopy(self.m);m["records"].reverse()
