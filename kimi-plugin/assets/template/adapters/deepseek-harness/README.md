@@ -148,8 +148,9 @@ The adapter's deterministic process/contract tests cover:
   closed by default.
 
 These are deterministic adapter/process tests, not live DSH host verification.
-The current-main self-hosted Windows CI evidence is linked from the merged PR
-that adopts this change. Keep `hostVerified: false` until a real DSH Host
+Historical adapter/process-test status is recorded in the template manifest.
+No verified host version or current public Windows CI result is established by
+that manifest. Keep `hostVerified: false` until a real DSH Host
 Session with the bundle mounted demonstrates the same cwd binding and
 allow/deny behavior end to end.
 

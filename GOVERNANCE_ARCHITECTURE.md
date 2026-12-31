@@ -1,5 +1,7 @@
 # Governance Architecture
 
+[简体中文版本](GOVERNANCE_ARCHITECTURE.zh-CN.md).
+
 ArborRelay is organized as a **small enforcement kernel, a stable facade, domain services, and host adapters**. The aim is to keep one source of truth for identity, authorization and filesystem decisions while allowing each AI platform to implement its own transport and event bridge.
 
 ## Layers and responsibilities
@@ -12,7 +14,7 @@ The kernel is the only authority for:
 - Registry locking and atomic metadata persistence
 - Agent and workspace identity invariants
 - Read/write authorization decisions
-- Credential/private-file classification
+- Credential/private-file, protected architecture and raw governance-state classification
 - Audit event emission
 - Guarded filesystem mutation primitives
 
@@ -26,13 +28,13 @@ No host adapter may duplicate or weaken these decisions. New write paths must ca
 
 | Module | Responsibility |
 | --- | --- |
-| `identity.py` | Trusted session-to-Agent binding and main-Agent identity verification |
-| `workspace_graph.py` | Workspace registry graph queries, hierarchy traversal, single-root and one-Agent/one-responsible-workspace invariants |
-| `authorization.py` | Immutable first explicit workspace-authorization-intent prompt, workspace grant parsing, prompt-derived action approvals and use budgets |
-| `filesystem_ops.py` | Governed move, recycle, restore and cleanup |
-| `context_ops.py` | Shared context persistence, lookup and governance health status |
-| `host_policy.py` | Host tool, shell, browser and command intent decisions |
-| `visualization.py` | Workspace visualization generation |
+| [`kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/identity.py`](kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/identity.py) | Trusted session-to-Agent binding and main-Agent identity verification |
+| [`kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/workspace_graph.py`](kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/workspace_graph.py) | Workspace registry graph queries, hierarchy traversal, single-root and one-Agent/one-responsible-workspace invariants |
+| [`kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/authorization.py`](kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/authorization.py) | Immutable first explicit workspace-authorization-intent prompt, workspace grant parsing, prompt-derived action approvals and use budgets |
+| [`kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/filesystem_ops.py`](kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/filesystem_ops.py) | Governed move, recycle, restore and cleanup |
+| [`kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/context_ops.py`](kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/context_ops.py) | Shared context persistence, lookup and governance health status |
+| [`kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/host_policy.py`](kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/host_policy.py) | Host tool, shell, browser and command intent decisions |
+| [`kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/visualization.py`](kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/visualization.py) | Workspace visualization generation |
 
 The current extraction is incremental. Workspace lifecycle mutations, licensing/LCS, download/network operations and the low-level policy kernel remain scheduled for later separation.
 
@@ -42,7 +44,7 @@ The kernel enforces the global guard before evaluating a workspace-local read
 policy. In the current implementation a deployment administrator can provision
 `read_policy` on a node in protected registry state. The record contains exactly
 two boolean fields, `inbound` and `outbound`. Each side uses the nearest explicit
-policy on its own ancestry. The default is shared reading. A denied directory
+policy on its own ancestry. The default is shared reading of ordinary project files, excluding protected architecture/core rules, raw governance configuration/state, credential/private paths and symlink/reparse boundaries. A denied directory
 scope is rejected before a host can search its restricted descendants.
 
 The local guard can narrow a globally allowed action. It cannot grant identity,
@@ -56,7 +58,7 @@ responsible node and can manage that node and its descendants. Main Agents may
 act on nodes held by their registered subordinates, outside their own
 responsible nodes. The remote MCP transport does not expose the editor because
 it lacks a trusted prompt bridge. Product runtime roles cannot replace the
-global guard. Developer changes use the trusted release process.
+global guard. See [authorization model](AUTHORIZATION_MODEL.md#workspace-local-read-policy) and [repository rules](AGENTS.md#自治读取边界). Developer changes use the trusted release process.
 
 Credential traffic restrictions require a separate authenticated broker
 admission check, keyed to the requested service or application. Local rules must
@@ -68,10 +70,10 @@ workspace read policy does not implement broker traffic admission.
 1. Domain modules declare their required kernel dependencies in `CORE_DEPENDENCIES` and validate them in `bind()`.
 2. Domain modules may call the facade through `self`, but may not import the facade back; this avoids circular imports.
 3. Host adapters authenticate the principal and construct a Governance instance. Model-visible tool arguments must never select or elevate an Agent identity.
-4. Workspace grants require trusted host-captured user-prompt events from the authenticated session; the first such prompt may grant the specific operation. A remote MCP transport session is not a conversation session and cannot synthesize a user's prompt or authorization.
-5. Reads are shared by default except private credential paths. All writes, moves, deletes, restores, downloads and membership changes must pass through the same kernel checks.
-6. Each Agent may be a `worktree` member of exactly one workspace node. A workspace may have multiple distinct co-managers. Parent Agents inherit management over descendants without becoming members of each child node; child creation therefore starts unassigned, and main-Agent reassignment replaces the previous responsible membership.
-7. Main-Agent administration is authenticated separately; the main identity still cannot read credential files and outbound secret scanning remains active.
+4. Workspace grants require trusted host-captured user-prompt events from the authenticated session; the first trusted prompt in the same authenticated session explicitly expressing workspace-authorization intent (not necessarily the first message) may grant the specific operation. A remote MCP transport session is not a conversation session and cannot synthesize a user's prompt or authorization.
+5. Ordinary project reads are shared by default except protected architecture/core rules, raw governance configuration/state, private credential paths, symlink/reparse boundaries and workspace-local read restrictions. All writes, moves, deletes, restores, downloads and membership changes must pass through the same kernel checks.
+6. Each Agent may be a `worktree` member of exactly one workspace node. A workspace may have multiple distinct co-managers. Parent Agents inherit management over descendants without becoming members of each child node; child creation therefore starts unassigned, and main-Agent reassignment requires a trusted user grant identifying the member and destination workspace and must retain at least one other responsible Agent at the previous node before replacing that responsible membership. An `editor` membership is not responsible ownership.
+7. Main-Agent administration is authenticated separately; the main identity still cannot read credential files, raw governance state or protected architecture through generic tools and outbound secret scanning remains active. Main identity is not the user grant. The current core/adapter prompt-enforcement gaps for administrative assign/claim/create and regroup are documented in [authorization model §6](AUTHORIZATION_MODEL.md#6-platform-integration-reality); this normative dependency rule is not yet fully implemented.
 
 ## Refactoring sequence
 
@@ -92,4 +94,4 @@ workspace read policy does not implement broker traffic admission.
 
 ## Optional durable memory
 
-See [memory/README.md](kimi-plugin/assets/template/memory/README.md). The archive remains an independently governed source of truth; the local index is rebuildable and must be mediated by the trusted host. The Proton Mail skill is a workflow description, not an authentication mechanism or authorized mailbox connection.
+See [`kimi-plugin/assets/template/memory/README.md`](kimi-plugin/assets/template/memory/README.md). The archive remains an independently governed source of truth; the local index is rebuildable and must be mediated by the trusted host. The Proton Mail skill is a workflow description, not an authentication mechanism or authorized mailbox connection.

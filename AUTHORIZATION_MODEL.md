@@ -1,6 +1,6 @@
 # ArborRelay Authorization Model
 
-This document is the normative authorization reference for ArborRelay.
+This document is the normative authorization reference for ArborRelay. [简体中文版本](AUTHORIZATION_MODEL.zh-CN.md). Requirements and the implementation status are deliberately distinguished; see §6.
 
 ## 1. Authority source
 
@@ -39,7 +39,7 @@ The Agent must still satisfy the one-top-level-branch invariant. A co-ownership 
 
 ## 3. New workspace creation
 
-Creating a new top-level workspace, child workspace or intermediate regroup node requires an explicit creation grant and the exact new workspace name in the first trusted prompt expressing workspace authorization intent. A newly created child workspace starts with no responsible Agent: its parent manager retains inherited authority over descendant work, while a distinct Agent must be assigned as the child workspace's responsible Agent through the authenticated administration path. Creating the child does not give its creator a second workspace. Until a distinct Agent is assigned, the node is incomplete and `workspace_status` must report that it has no responsible Agent.
+Creating a new top-level workspace, child workspace or intermediate regroup node requires an explicit creation grant and the exact new workspace name in the first trusted prompt expressing workspace authorization intent. A newly created child workspace starts with no responsible Agent: its parent manager retains inherited authority over descendant work, while a distinct Agent must be assigned as the child workspace's responsible Agent through the authenticated main-Agent administration path, after the trusted user authorization required in §4 names that Agent and the target workspace. Creating the child does not give its creator a second workspace. Until a distinct Agent is assigned, the node is incomplete and `workspace_status` must report that it has no responsible Agent.
 
 Examples:
 - `我授权你创建并认领新的工作区“研究项目”。`
@@ -49,7 +49,7 @@ A grant to co-own one existing workspace does not imply a right to create other 
 
 ## 4. Other-Agent membership assignment
 
-The legacy administrative `assign` operation is not an independent authority source. If it is used to register another Agent, a trusted user prompt in the same authenticated session must explicitly authorize the target Agent ID and the target workspace name. The main Agent may execute that already-authorized operation, but cannot originate the grant. Assigning an Agent as a `worktree` member to a different node is a reassignment: the previous `worktree` membership is removed so the Agent remains responsible for exactly one workspace, but only when at least one other responsible Agent remains on the previous node; otherwise the main Agent must assign a replacement first. Membership release is a main-Agent-only administrative operation. It must preserve at least one responsible Agent on every affected workspace; releasing the final responsible Agent is denied. Assigning another Agent to the same node adds a co-manager without displacing existing co-managers. An `editor` membership does not make that Agent responsible for the node.
+The legacy administrative `assign` operation is not an independent authority source. If it is used to register another Agent, a trusted user prompt in the same authenticated session must explicitly authorize that assignment and name the target Agent ID and the target workspace. This separate administrative authorization does not reopen or expand any latched self-claim or creation grant. The main Agent may execute that already-authorized operation, but cannot originate the grant. Assigning an Agent as a `worktree` member to a different node is a reassignment: the previous `worktree` membership is removed so the Agent remains responsible for exactly one workspace, but only when at least one other responsible Agent remains on the previous node; otherwise the main Agent must assign a replacement first. Membership release is a main-Agent-only administrative operation. It must preserve at least one responsible Agent on every affected workspace; releasing the final responsible Agent is denied. Assigning another Agent to the same node adds a co-manager without displacing existing co-managers. Two membership roles exist: `worktree` is the responsible manager role; `editor` is ordinary governed file-edit access in the effective workspace scope, subject to the same global and local safeguards. An `editor` membership does not make that Agent responsible for the node, confer manager-only operations, or permit editing the governed `法典.md` without effective manager authority. Role names are stable protocol values.
 
 An Agent claiming a workspace for itself is preferred: the Agent's own trusted session prompt is evaluated directly.
 
@@ -59,9 +59,15 @@ ArborRelay records trusted user prompt events and their integrity digests, bound
 
 The digest detects accidental or unsynchronized edits; it is not a cryptographic signature against a hostile process running as the same operating-system user. Production deployments must protect the governance state directory with OS-level permissions and backups.
 
+**Default shared reads:** ordinary project data is shared by default, excluding protected architecture/core rules, raw governance configuration/state, credential/private paths, reparse/symlink boundaries and applicable local read policies. These exclusions precede the main-Agent read exemption.
+
 **Governance-state visibility:** the full registry, Agent roster and consistency report returned by `workspace_status` and the governance CLI `status` / `verify` commands are administrator-only. Local and remote MCP adapters, Shell dispatch and direct CLI execution must derive the caller from trusted host identity or an authenticated main-Agent token before returning this data. Ordinary Agents must not receive it through a purpose-built status API even when generic file reads are already blocked; they should use scoped workspace listing and permission checks instead.
 
 Directory mutations are checked recursively. Moving, recycling or restoring a directory is denied if any descendant contains a protected credential, configured credential directory, architecture/governance-state file, symlink/junction or registered workspace node. Moving a registered workspace node or an ancestor that contains one must use the dedicated `move-node` operation. Restore checks use the intended destination path, so credentials remain protected even while the directory is in an Agent's bin. Traversal errors or directories exceeding 50,000 entries fail closed.
+
+### Workspace-local read policy
+
+See [global and workspace-local guards](GOVERNANCE_ARCHITECTURE.md#global-and-workspace-local-guards). The two booleans `read_policy.inbound` and `read_policy.outbound` limit external reads into and out of the nearest explicitly configured ancestor boundary. Global exclusions are checked first. A local policy cannot grant membership or bypass protected paths. Local policy changes and main-Agent delegation require a genuine bound host session and exact operation-specific user confirmation. A main Agent may only manage qualifying subordinate-owned nodes outside its own responsible node; a delegated ordinary responsible Agent may manage its own node and descendants within the delegated scope. The remote adapter does not expose these policy editors.
 
 ## 6. Platform integration reality
 
@@ -73,7 +79,9 @@ Therefore:
 - remote adapters must not accept `first_prompt`, `user_prompt`, `authorized_workspace` or similar model-visible arguments as proof;
 - absent a trusted record, `workspace_claim`, `workspace_create`, `assign` and regroup operations must be denied.
 
-This is a deliberate security limitation, not a bug to bypass with prompt injection.
+This is a deliberate security limitation, not a rule to bypass with prompt injection.
+
+**Known implementation gap (not a grant):** the current core `assign` and the local/remote MCP `workspace_assign` routes check main identity but do not check the trusted assignment prompt. The current administrative claim/create paths likewise exempt authenticated main Agents from prompt validation; regroup validates structural/role constraints but does not bind a trusted creation-grant prompt. Existing regression tests include legacy administrative behavior; passing them does not establish compliance with this normative requirement. These paths require a separate implementation and regression-test repair before being relied upon as enforcing this authorization rule. Do not deploy or invoke them as a substitute for user authorization.
 
 ### Local script execution integrity
 
@@ -100,6 +108,6 @@ External writes, submissions, publishing, configuration changes and deletions re
 | Agent ID is supplied in model-visible tool arguments | Reject |
 | Agent already belongs to a different top-level branch | Deny |
 | Agent already has a `worktree` membership in another node of the same branch | Deny; parent authority is inherited, not duplicated |
-| Main-Agent reassignment to a new node | Allow only after removing the Agent's previous `worktree` membership |
-| Remote MCP session has no host prompt callback | Deny claim/create |
+| Main-Agent reassignment to a new node | Normative: require explicit trusted authorization for this assignment in the same authenticated session, naming member and target; remove the previous `worktree` membership only if at least one other responsible Agent remains; otherwise deny. Current prompt gate is not implemented (see §6). |
+| Remote MCP session has no host prompt callback | Normative: deny claim/create/assign/regroup when trusted authorization is required; main-token legacy gaps remain (see §6). |
 

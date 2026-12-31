@@ -10,8 +10,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/governance.py /app/adapters/kimi/shared-workspace-governance/governance.py
-COPY kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/visualization.py /app/adapters/kimi/shared-workspace-governance/visualization.py
+COPY kimi-plugin/assets/template/adapters/kimi/shared-workspace-governance/ /app/adapters/kimi/shared-workspace-governance/
 COPY kimi-plugin/assets/template/adapters/chatgpt/remote_mcp_server.py /app/adapters/chatgpt/remote_mcp_server.py
 COPY kimi-plugin/assets/template/ /app/template/
 

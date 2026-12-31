@@ -4,7 +4,7 @@ This package lets compatible, license-eligible AI web/mobile clients connect to 
 
 ## Build
 
-Extract the release bundle, then run from its root:
+Use a reviewed clean checkout/export of the source (no runtime state or user credentials). The optional development ZIP may be built locally with `python -B scripts/create_remote_mcp_zip.py SOURCE_DIR ARCHIVE_PATH`, where the archive is outside the clean export. A published Release or Actions artifact is not assumed. From the source or extracted bundle root, run:
 
 ```bash
 docker build -f kimi-plugin/assets/template/adapters/chatgpt/remote/Dockerfile -t worktree-mcp .

@@ -6,7 +6,7 @@ This is a **remote service integration**, not a local Kimi Code hook. It does no
 
 ## Deployment and download
 
-1. Download the `ArborRelay-Remote-MCP.zip` bundle from the repository's latest GitHub Release (or the Actions artifact for a development build).
+1. Use a reviewed clean source export, or build the development `ArborRelay-Remote-MCP.zip` locally with the repository's packaging script. Do not assume an existing GitHub Release or Actions artifact.
 2. Extract it on a server or always-on computer with persistent storage and Docker.
 3. From the extracted bundle root, build the service:
    ```bash
@@ -33,9 +33,9 @@ On Kimi Chat web/mobile, open the plugin picker from the input-box `+` or `/` en
 
 Use a separate credential for every Agent. The remote server maps the authenticated credential to an Agent ID; the model must never supply `agent_id`. Do not share the main-Agent administrator credential with ordinary Agents.
 
-Workspace reads are open across the ArborRelay root except explicitly private credential paths. Writes, moves, downloads, recycle and restore operations are checked against the authenticated Agent's current workspace authority.
+Ordinary shared reads exclude protected infrastructure, governance state, private material and credential paths; local workspace read policies may further narrow access. Writes, moves, downloads, recycle and restore operations are checked against the authenticated Agent's current workspace authority.
 
-**Workspace-authorization-intent prompt limitation:** standard remote MCP does not receive Kimi's original user prompt or a trusted prompt-submit event. An MCP transport session is not a Kimi conversation session. Therefore ordinary remote Agents cannot self-claim/co-manage workspaces or create workspaces unless a trusted host-session bridge is separately deployed that captures all trusted prompt events and latches the first explicit workspace-authorization intent. Do not work around this by asking the model to pass copied prompt text as an argument. The authenticated main-Agent administrator can perform workspace administration using its separately protected credential.
+**Workspace-authorization-intent prompt limitation:** standard remote MCP does not receive Kimi's original user prompt or a trusted prompt-submit event. An MCP transport session is not a Kimi conversation session. Therefore ordinary remote Agents cannot self-claim/co-manage workspaces or create workspaces unless a trusted host-session bridge is separately deployed that captures all trusted prompt events and latches the first explicit workspace-authorization intent. Do not work around this by asking the model to pass copied prompt text as an argument. The authenticated main-Agent administrator uses its separately protected credential for permitted administration; authentication alone does not authorize assignment or workspace creation.
 
 ## Validation checklist
 
