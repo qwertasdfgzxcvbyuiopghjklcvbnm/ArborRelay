@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import os
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -20,7 +22,10 @@ def create_archive(source_arg: str, archive_arg: str) -> int:
     if not source.is_dir():
         raise ValueError("source path is not a directory")
 
-    archive = Path(archive_arg).resolve(strict=False)
+    raw_archive = Path(archive_arg)
+    if is_reparse_point(raw_archive):
+        raise ValueError("archive destination must not be a symlink or junction")
+    archive = raw_archive.resolve(strict=False)
     if archive == source or source in archive.parents:
         raise ValueError("archive must be outside the source directory")
     archive.parent.mkdir(parents=True, exist_ok=True)
@@ -41,15 +46,28 @@ def create_archive(source_arg: str, archive_arg: str) -> int:
     if not files:
         raise ValueError("refusing to create an empty package")
 
-    with zipfile.ZipFile(
-        archive,
-        mode="w",
-        compression=zipfile.ZIP_DEFLATED,
-        compresslevel=9,
-        allowZip64=True,
-    ) as output:
-        for path in files:
-            output.write(path, path.relative_to(source).as_posix())
+    # Stage in the destination directory so publication stays on the same
+    # filesystem. A failed read, compression, close or replacement leaves any
+    # previously published archive untouched.
+    fd, temporary_name = tempfile.mkstemp(prefix=f".{archive.name}.", suffix=".tmp", dir=archive.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(fd, "w+b") as staged:
+            with zipfile.ZipFile(
+                staged,
+                mode="w",
+                compression=zipfile.ZIP_DEFLATED,
+                compresslevel=9,
+                allowZip64=True,
+            ) as output:
+                for path in files:
+                    output.write(path, path.relative_to(source).as_posix())
+            staged.flush()
+            os.fsync(staged.fileno())
+
+        os.replace(temporary, archive)
+    finally:
+        temporary.unlink(missing_ok=True)
 
     print(f"Created {archive} with {len(files)} files ({archive.stat().st_size} bytes)")
     return len(files)

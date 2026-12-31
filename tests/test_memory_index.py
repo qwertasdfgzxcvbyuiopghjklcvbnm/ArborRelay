@@ -43,7 +43,7 @@ class Tests(unittest.TestCase):
         self.start()
         for replacement in (
             {"source_path":"../secret"},{"source_path":"/secret"},{"source_path":"C:/secret"},
-            {"source_path":"folder\\secret"},{"id":""},{"role":"system"},{"status":"approved"},
+            {"source_path":"folder\\secret"},{"source_path":"."},{"id":""},{"role":"system"},{"status":"approved"},
             {"source_sha256":"oops"},{"timestamp":"2026-12-31"},{"text":" "},
         ):
             r=record(9,"合法记录");r.update(replacement)
@@ -143,6 +143,96 @@ class Tests(unittest.TestCase):
         self.assertEqual(recall(self.db,"ArborRelay_test","stale"),[])
         self.assertEqual(recall(self.db,"ArborRelay_test","渲染")[0]["id"],"4")
         self.assertEqual(recall(self.db,"other","unrelated")[0]["id"],"1")
+
+    def test_same_revision_repairs_structural_corruption_without_retokenizing_healthy(self):
+        from unittest.mock import patch
+        import memory_index as module
+        self.start()
+        scope="ArborRelay_test"
+        refresh(self.db,snapshot("other","b",[record(1,"unrelated")]))
+        self.db.execute("DELETE FROM records WHERE scope=? AND id='4'",(scope,))
+        self.db.execute("DELETE FROM terms WHERE scope=? AND id='4'",(scope,))
+        self.db.execute("INSERT INTO terms VALUES(?,?,?)",(scope,"1","stale duplicate"))
+        self.db.execute("INSERT INTO terms VALUES(?,?,?)",(scope,"orphan","stale orphan"))
+        self.db.execute("UPDATE records SET text='tampered' WHERE scope=? AND id='2'",(scope,))
+        # Replaying a conflicting manifest must not become a way to alter the
+        # accepted record, even if the local index is missing information.
+        conflict=copy.deepcopy(self.m)
+        conflict["records"][0]["text"]="forged reviewed text"
+        with self.assertRaises(ValueError):refresh(self.db,conflict)
+        with patch.object(module,"tokens",wraps=module.tokens) as tokenize:
+            self.assertEqual(refresh(self.db,self.m),{"status":"repaired","count":4})
+            self.assertEqual(tokenize.call_count,3)
+        self.assertEqual(recall(self.db,scope,"stale"),[])
+        self.assertEqual(recall(self.db,scope,"渲染")[0]["id"],"4")
+        self.assertEqual(recall(self.db,"other","unrelated")[0]["id"],"1")
+        with patch.object(module,"tokens",wraps=module.tokens) as tokenize:
+            self.assertEqual(refresh(self.db,self.m),{"status":"unchanged","count":4})
+            self.assertEqual(tokenize.call_count,0)
+
+    def test_verify_terms_repairs_single_wrong_row(self):
+        self.start();scope="ArborRelay_test"
+        self.db.execute("UPDATE terms SET tokens='incorrect bogus term' WHERE scope=? AND id='1'",(scope,))
+        self.assertEqual(refresh(self.db,self.m)["status"],"unchanged")
+        self.assertEqual(recall(self.db,scope,"bogus")[0]["id"],"1")
+        self.assertEqual(refresh(self.db,self.m,verify_terms=True)["status"],"repaired")
+        self.assertEqual(recall(self.db,scope,"bogus"),[])
+        self.assertEqual(recall(self.db,scope,"cursor")[0]["id"],"1")
+        self.assertEqual(refresh(self.db,self.m,verify_terms=True)["status"],"unchanged")
+
+    def test_replay_repair_atomic_rollback(self):
+        self.start();scope="ArborRelay_test"
+        self.db.execute("UPDATE records SET text='tampered' WHERE scope=? AND id='2'",(scope,))
+        self.db.execute("CREATE TRIGGER fail_repair BEFORE INSERT ON records WHEN NEW.id='2' BEGIN SELECT RAISE(ABORT,'test failure'); END")
+        with self.assertRaises(sqlite3.IntegrityError):refresh(self.db,self.m)
+        self.assertEqual(self.db.execute("SELECT text FROM records WHERE scope=? AND id='2'",(scope,)).fetchone()[0],"tampered")
+        self.assertEqual(self.db.execute("SELECT count(*) FROM terms WHERE scope=?",(scope,)).fetchone()[0],4)
+        self.db.execute("DROP TRIGGER fail_repair")
+        self.assertEqual(refresh(self.db,self.m)["status"],"repaired")
+
+    def test_strict_schema_type(self):
+        self.start()
+        for version in (True,1.0,"1"):
+            bad=copy.deepcopy(self.m);bad["schema"]=version
+            with self.assertRaises(ValueError):refresh(self.db,bad)
+
+    def test_scope_local_ranking_stable_with_unrelated_corpus(self):
+        selected=[record(1,"alpha alpha x"),record(2,"beta beta x"),
+                  record(3,"alpha beta",room="other_room",kind="handoff"),
+                  record(4,"alpha beta",status="historical")]
+        refresh(self.db,snapshot("task","a",selected))
+        queries=[("alpha beta",{}),("alpha beta",{"room":"design"}),
+                 ("alpha beta",{"kind":"handoff"}),("alpha beta",{"historical":True}),
+                 ("alpha beta",{"limit":1})]
+        before=[recall(self.db,"task",q,**kw) for q,kw in queries]
+        self.assertEqual([r["id"] for r in before[1]],["1","2"])
+        # Unequal corpus sizes/content must not alter selected-scope scores,
+        # ordering, membership or top-k. Same id in a different scope is legal.
+        refresh(self.db,snapshot("big_other","b",[
+            record(i,"alpha alpha alpha "*16+"unrelated") for i in range(60)]))
+        refresh(self.db,snapshot("tiny_other","c",[record(1,"beta")]))
+        self.assertEqual([recall(self.db,"task",q,**kw) for q,kw in queries],before)
+        refresh(self.db,snapshot("big_other","d",[record(i,"beta") for i in range(97)],"b"))
+        self.assertEqual([recall(self.db,"task",q,**kw) for q,kw in queries],before)
+        refresh(self.db,snapshot("big_other","e",[],"d"))
+        self.assertEqual([recall(self.db,"task",q,**kw) for q,kw in queries],before)
+
+    def test_duplicate_terms_do_not_consume_top_k(self):
+        rows=[record(1,"alpha alpha"),record(2,"alpha beta")]
+        refresh(self.db,snapshot("task","a",rows))
+        before=recall(self.db,"task","alpha",limit=2)
+        text=self.db.execute("SELECT tokens FROM terms WHERE scope='task' AND id='1'").fetchone()[0]
+        self.db.executemany("INSERT INTO terms VALUES(?,?,?)",[("task","1",text)]*4)
+        self.assertEqual(recall(self.db,"task","alpha",limit=2),before)
+        self.assertEqual(len({r["id"] for r in before}),2)
+        self.assertEqual(refresh(self.db,snapshot("task","a",rows))["status"],"repaired")
+        self.assertEqual(recall(self.db,"task","alpha",limit=2),before)
+
+    def test_fts_tokenizer_semantics_preserved_for_accented_match(self):
+        refresh(self.db,snapshot("task","a",[record(1,"Café résumé"),record(2,"other")]))
+        result=recall(self.db,"task","cafe resume")
+        self.assertEqual([r["id"] for r in result],["1"])
+        self.assertLess(result[0]["score"],0)
 
     def test_same_commit_dedupe(self):
         self.start()
