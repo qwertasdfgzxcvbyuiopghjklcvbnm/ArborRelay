@@ -35,7 +35,7 @@ ArborRelay is built around four principles:
 ArborRelay now has a documented remote MCP deployment path and a local packaging script that builds a downloadable `ArborRelay-Remote-MCP.zip` bundle. Deploy that service with persistent storage and HTTPS, then connect compatible clients using their MCP + Skill/connector flow.
 
 - **Kimi Chat:** Kimi web and mobile plugin surfaces support MCP + Skills; create/register the personal plugin through Kimi Work Plugin Builder, then install it in Personal.
-- **Claude (historical adapter; license restrictions apply):** remote MCP custom connectors are available on web; mobile connector installation is currently beta.
+- **Claude:** legacy adapter retained as historical technical reference only; deployment or delivery involving an Excluded Party is not authorized.
 - **ChatGPT:** custom MCP connections are web-only; write access depends on the host capabilities and workspace permissions.
 - **Other providers:** use their remote MCP adapters only after verifying the provider's current MCP transport, authentication and mobile availability.
 

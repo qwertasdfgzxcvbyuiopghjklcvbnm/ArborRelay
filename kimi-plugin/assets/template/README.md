@@ -207,7 +207,7 @@ py -3 -B .governance/governance.py --help
 
 ## 六、网页版与移动端 AI 接入
 
-远程 MCP 适配器与平台安装提示词位于 `adapters/chatgpt/`、`adapters/claude/`、`adapters/grok/`、`adapters/kimi-chat/`、`adapters/gemini/` 和 `adapters/doubao/`。Doubao 的远程 MCP 当前仅提供接入状态与安全前置条件，未实现多用户 OpenID-Agent 绑定前不得启用共享写入凭据。它们共用认证后的远程治理核心；需要 HTTPS MCP 服务和持久化工作区。ChatGPT 自定义 MCP 当前仅支持网页端；Kimi 插件和 Gemini Spark 的移动端可用性取决于平台账号、地区和版本。远程 MCP 只治理通过该服务发起的操作，不拦截宿主的其他原生工具。 用户授权记录必须由宿主可信 UserPromptSubmit 钩子写入，治理核心接受同一认证会话中首个明确表达工作区授权意图的可信用户提示词中的明确授权；普通讨论、问题和假设不占用授权位置，后续提示不得补充缺失范围、扩大或替换授权；Agent 自报内容和模型可控工具参数不构成授权。授权记录不得因上下文压缩或普通长时间运行而丢失。Remote MCP 的传输会话 ID 不等同于宿主会话 ID；如需通过远程 MCP 自助创建或认领工作区，必须建立可信用户提示桥接并绑定真实宿主会话 ID。未建立该桥接时，普通 Agent 自助创建／认领会失败关闭，独立认证的主 Agent 管理通道仍可执行合法管理操作。
+远程 MCP 适配器与平台安装提示词位于 `adapters/chatgpt/`、`adapters/grok/`、`adapters/kimi-chat/`、`adapters/gemini/` 和 `adapters/doubao/`。Doubao 的远程 MCP 当前仅提供接入状态与安全前置条件，未实现多用户 OpenID-Agent 绑定前不得启用共享写入凭据。`adapters/claude/` 仅保留为历史技术参考，不是授权接入入口；组合许可中的排除主体不得接入或获得本作品。其余可用适配器共用认证后的远程治理核心；需要 HTTPS MCP 服务和持久化工作区。ChatGPT 自定义 MCP 当前仅支持网页端；Kimi 插件和 Gemini Spark 的移动端可用性取决于平台账号、地区和版本。远程 MCP 只治理通过该服务发起的操作，不拦截宿主的其他原生工具。 用户授权记录必须由宿主可信 UserPromptSubmit 钩子写入，治理核心接受同一认证会话中首个明确表达工作区授权意图的可信用户提示词中的明确授权；普通讨论、问题和假设不占用授权位置，后续提示不得补充缺失范围、扩大或替换授权；Agent 自报内容和模型可控工具参数不构成授权。授权记录不得因上下文压缩或普通长时间运行而丢失。Remote MCP 的传输会话 ID 不等同于宿主会话 ID；如需通过远程 MCP 自助创建或认领工作区，必须建立可信用户提示桥接并绑定真实宿主会话 ID。未建立该桥接时，普通 Agent 自助创建／认领会失败关闭，独立认证的主 Agent 管理通道仍可执行合法管理操作。
 
 ## 七、支持情况与真实边界
 
@@ -219,14 +219,14 @@ py -3 -B .governance/governance.py --help
 | Codex | 正在实验，未列入已验证清单 |
 | Qoder | 平台不预设身份；Agent 自行认领并绑定会话，主 Agent 仅用户明确授权；正式宿主未验证 |
 | Kimi Code | 插件规范校验、官方 CLI 隔离 home 安装及安装后钩子进程测试通过；宿主事件派发尚未验证 |
-| Claude | 已配置 UserPromptSubmit、PreToolUse、Stop 钩子；真实宿主事件派发及会话编号传递未验证 |
+| Claude / Claude Code | 仅历史技术参考；现行组合许可不授权涉及排除主体的接入或交付 |
 | Gemini | 身份自认领、会话绑定及 BeforeTool/AfterAgent 回归通过；真实宿主调用未验证 |
 | Kimi、ChatGPT、Grok、智谱、豆包 | 提供适配入口或列入计划，不能据此宣称已经生效 |
 | macOS | 当前没有原生构建、签名和测试环境，未提供 PKG |
 | 鸿蒙电脑 | 尚未建立 ArkTS 应用及签名运行链，未提供 HAP |
 | Linux | 官方打包工具下载未完成，未提供 AppImage |
 
-适配文件存在，只说明可以尝试接入。**只有目标宿主通过真实的允许和拒绝测试，才能说明自动权限检查已经生效。**
+对许可允许的宿主，适配文件存在只说明可以尝试接入。**只有目标宿主通过真实的允许和拒绝测试，才能说明自动权限检查已经生效。**
 
 ## 七、本地凭据守卫（1.1.0 新增）
 

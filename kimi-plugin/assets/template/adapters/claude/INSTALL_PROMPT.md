@@ -1,4 +1,4 @@
-> Historical technical reference only. ArborRelay's combined license takes precedence: no operation involving an Excluded Party is authorized.
+> **Historical technical reference only.** The ArborRelay combined license takes precedence. No operation or delivery involving an Excluded Party is authorized. Do not use this document as current installation guidance.
 
 # Claude Web / Mobile Installation Prompt
 

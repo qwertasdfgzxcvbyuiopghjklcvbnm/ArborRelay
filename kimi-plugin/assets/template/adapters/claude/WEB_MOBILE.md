@@ -1,3 +1,5 @@
+> **Historical technical reference only.** The ArborRelay combined license takes precedence. No operation or delivery involving an Excluded Party is authorized. Do not use this document as current installation guidance.
+
 # Claude Web / Mobile Custom Connector
 
 ArborRelay exposes an authenticated remote MCP endpoint. Claude's current connector documentation supports remote MCP custom connectors on Claude web and desktop; connector installation on iOS/Android is in beta, so web remains the primary setup and verification surface. The Claude service reaches the MCP endpoint from Anthropic's cloud infrastructure, not from the phone's local network.

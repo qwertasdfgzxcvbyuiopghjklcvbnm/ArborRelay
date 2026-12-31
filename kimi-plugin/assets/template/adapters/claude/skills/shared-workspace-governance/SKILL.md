@@ -3,6 +3,9 @@ name: shared-workspace-governance
 description: Govern shared ArborRelay reads, first-explicit-authorization-intent-prompt workspace claims and co-ownership, hierarchical writes, recycle bins and cross-platform handoffs.
 ---
 
+> **Historical technical reference only.** The ArborRelay combined license takes precedence. No operation or delivery involving an Excluded Party is authorized. Do not use this document as current installation guidance.
+
+
 # ArborRelay Shared Workspace Governance
 
 Read `AGENTS.md`, `宪法.md` and `AUTHORIZATION_MODEL.md` before making changes. Use only the trusted Agent identity bound to this host session.

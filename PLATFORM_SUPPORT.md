@@ -1,15 +1,15 @@
 # ArborRelay Platform Support Matrix
 
-This matrix separates **protocol reachability** from **enforcement coverage**. A platform can call ArborRelay's remote MCP tools without routing its unrelated native tools through ArborRelay.
+This matrix separates **protocol reachability** from **enforcement coverage**. A platform can call ArborRelay's remote MCP tools without routing its unrelated native tools through ArborRelay. Protocol reachability is not license eligibility; the [combined license](LICENSE) prevails.
 
 | Platform surface | Integration path | Web | Mobile | Important limitation |
 | --- | --- | --- | --- | --- |
 | Kimi Chat | Remote MCP + Skill personal plugin | Supported by Kimi plugin docs | Supported by Kimi plugin docs; verify account/model/rollout | Kimi Chat does not run local Kimi Code hooks; ordinary remote workspace claim/create based on the first authorization-intent prompt needs a trusted bridge |
 | Kimi Work | Personal Plugin Builder + MCP + Skill | Desktop builder | Kimi Chat mobile consumes installed plugin where available | Builder is the desktop creation/registration path |
 | ChatGPT | Remote MCP custom app | Depends on host capabilities and workspace permissions; some accounts are read-only | Custom MCP connection is web-only | Does not intercept built-in ChatGPT tools or mobile app actions |
-| Claude | Remote MCP custom connector | Supported | Connector installation is in beta; verify per account | Connector reaches the service from Anthropic cloud; web is the primary setup path |
+| Claude / Claude Code | Historical adapter reference only | Not an authorized deployment | Not an authorized deployment | The combined license excludes Anthropic and its covered related parties and services regardless of conduct |
 | Gemini / Grok / Doubao | Remote MCP adapter | Surface and plan dependent | Surface and plan dependent | Verify the provider's current MCP support and auth UX before claiming compatibility |
-| Claude Code / Codex / Kimi Code / Qoder | Local MCP and/or native hooks | Desktop/local host | Not generally a mobile-host integration | Real host hook dispatch and session identity bridge must be tested per version |
+| Codex / Kimi Code / Qoder | Local MCP and/or native hooks | Desktop/local host | Not generally a mobile-host integration | Real host hook dispatch and session identity bridge must be tested per version |
 
 ## Security levels
 

@@ -20,7 +20,7 @@ This adapter exposes the ArborRelay governance core over authenticated MCP Strea
 # In the Docker container use: python /app/adapters/chatgpt/remote_mcp_server.py --generate-token chatgpt-web
 
    Store the returned token in the ChatGPT connection's authentication settings. Put only its SHA-256 digest in the service variable ARBORRELAY_AGENT_TOKEN_HASHES, as a JSON object mapping digest to Agent ID. Never commit tokens or token hashes into this repository.
-5. Configure ARBORRELAY_ALLOWED_ORIGINS to the exact origins required by your MCP clients. The default allows ChatGPT, Claude, Grok, Doubao, Kimi and Gemini web origins.
+5. Configure ARBORRELAY_ALLOWED_ORIGINS to the exact origins required by your MCP clients. An origin allowlist is a transport control, not license authorization. Configure only exact origins for eligible clients; do not connect excluded services.
 6. Set ARBORRELAY_ALLOWED_HOSTS to the deployment hostname(s) or IP address(es), comma-separated and without scheme or port. This is mandatory when the Docker image binds to 0.0.0.0; it is separate from Origin allowlisting.
 7. Optionally set ARBORRELAY_MAX_CONCURRENT_REQUESTS (default 128, range 1–512). The server enforces a 15-second socket-read timeout and per-IP request limits.
 8. Verify https://YOUR-DOMAIN/healthz returns a healthy response and use https://YOUR-DOMAIN/mcp as the MCP endpoint.
@@ -36,7 +36,7 @@ If you want the connector to operate on the real local ArborRelay repository rat
 3. The server binds to 127.0.0.1 by default. Expose it only through an authenticated HTTPS tunnel that forwards to the loopback port; do not open the machine's MCP port directly to the internet or LAN.
 4. Set ARBORRELAY_PUBLIC_URL to the public HTTPS tunnel origin when using OAuth metadata. Keep the tunnel access policy and per-Agent ArborRelay authentication enabled.
 
-This keeps the source files on the user's machine while allowing supported web MCP clients to reach the local service. The machine must remain online. ChatGPT custom MCP is still web-only; supported Kimi, Gemini and Claude mobile surfaces can connect according to their own availability rules.
+This keeps the source files on the user's machine while allowing supported web MCP clients to reach the local service. The machine must remain online. ChatGPT custom MCP is still web-only; eligible Kimi and Gemini mobile surfaces can connect according to their own availability rules.
 
 ## Connect ChatGPT on the web
 

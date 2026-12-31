@@ -1,6 +1,6 @@
 # ArborRelay Remote MCP Quickstart
 
-This package lets compatible AI web/mobile clients connect to one persistent ArborRelay through authenticated remote MCP.
+This package lets compatible, license-eligible AI web/mobile clients connect to one persistent ArborRelay through authenticated remote MCP. The [combined license](LICENSE) takes precedence; excluded parties and their services must not be connected or provided the Work. No connector configuration enforces the license by itself.
 
 ## Build
 
@@ -36,9 +36,10 @@ Store plaintext credentials only in the provider's secure authentication setting
 ## Connect clients
 
 - Kimi Chat: create a Personal plugin in Kimi Work Plugin Builder using `https://YOUR-DOMAIN/mcp`, then install it and verify on Kimi Chat web/mobile.
-- Claude: add a custom remote MCP connector from Claude web; mobile installation is in beta and must be verified.
 - ChatGPT: custom MCP is web-only; write access depends on current host capabilities and workspace permissions.
-- Other clients: connect only if their current MCP transport and authentication support match the server.
+- Other eligible clients: connect only if their current MCP transport and authentication support match the server and access is allowed by the combined license.
+
+The historical Claude adapter is retained as technical reference only, not a deployment option.
 
 ## Verify before real use
 

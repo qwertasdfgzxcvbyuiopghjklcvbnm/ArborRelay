@@ -1,3 +1,5 @@
+> **Historical technical reference only.** The ArborRelay combined license takes precedence. No operation or delivery involving an Excluded Party is authorized. Do not use this document as current installation guidance.
+
 # Claude Code Local Hook Integration
 
 This file covers Claude Code's local project hooks. It is separate from the Claude web/mobile remote MCP connector.
